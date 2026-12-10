@@ -1,0 +1,2529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mutual Fund, Made Clear</title>
+<meta name="claude:search" content="A clickable, responsive prototype of a mutual fund investment journey for a fintech app: discover funds with sample performance charts, read plain-language fund details, compare two funds, enter an amount, review, pay (simulated) and track allotment on a status timeline. A separate reviewer drawer and labelled controls trigger failed, pending and allotment-delayed states. White fintech styling with navy text and blue and teal accents. All funds and payments are fictional.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, trustworthy Indian fintech app; plain words, no hype
+   IDEA: a real investing app a first-time investor would use, on phone or laptop
+   PICTURE: the working app itself; sample NAV charts carry the fund story
+   COLOUR and TYPE: white cards on a cool grey page, navy ink, blue for actions, teal for done, amber for waiting, red for failed; Manrope + Inter
+   LAYOUT: mobile single column with a fixed action bar; desktop uses a wide grid and a sticky summary panel */
+:root{color-scheme:light;--page:#f3f6fb;--card:#fff;--ink:#0f1b3d;--muted:#56627f;--faint:#8a94ad;--line:#e3e8f1;--soft:#f6f8fc;
+--blue:#1f4fd6;--blue-d:#173fae;--blue-s:#ebf1ff;--teal:#0d8a7e;--teal-s:#e2f5f1;--amber:#a35c00;--amber-s:#fff3dc;--red:#b9382a;--red-s:#fdecea;
+--sh:0 1px 2px rgba(15,27,61,.05),0 6px 20px rgba(15,27,61,.05);--r:16px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--page);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3,h4{font-family:Manrope,Inter,sans-serif;margin:0;letter-spacing:-.01em;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #8fb0ff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* shell */
+.strip{background:var(--ink);color:#d9e1fb;font-size:12.5px}
+.stripIn{max-width:1200px;margin:0 auto;padding:6px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.strip b{color:#fff}
+.strip button{background:transparent;border:1px dashed #7d8dc0;color:#fff;border-radius:999px;padding:4px 12px;font-size:12.5px;min-height:30px;display:inline-flex;gap:6px;align-items:center}
+.strip button:hover{background:#1c2a55}
+.top{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.97);border-bottom:1px solid var(--line)}
+.topIn{max-width:1200px;margin:0 auto;padding:0 20px;min-height:64px;display:flex;align-items:center;gap:10px}
+.titles{flex:1}
+.brand{font-size:12px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:6px}
+.logo{width:18px;height:18px;border-radius:6px;background:var(--ink);display:inline-grid;place-items:center}
+.logo i{width:8px;height:8px;border-radius:2px;background:#4fd1c2;display:block}
+.top h1{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconBtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;flex:none}
+.iconBtn:hover{background:var(--soft)}
+.pill{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font-size:13.5px;font-weight:600;display:inline-flex;gap:8px;align-items:center;min-height:42px;white-space:nowrap}
+.pill:hover{background:var(--soft)}
+.badge{background:var(--blue);color:#fff;border-radius:999px;font-size:11px;padding:1px 7px}
+main{padding:24px 0 48px}
+.screen{max-width:1200px;margin:0 auto;padding:0 20px}
+.screen.single{max-width:760px}
+.screen.split{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:28px;align-items:start}
+.side{position:sticky;top:88px}
+.side>*+*{margin-top:12px}
+.actions{display:flex;gap:10px}
+.actions>*{flex:1}
+.single .actions{justify-content:flex-end;margin-top:20px}
+.single .actions>*{flex:0 1 240px}
+@media (max-width:899px){
+ main{padding-top:16px}
+ .screen.split{display:block}
+ .side{position:static;margin-top:16px}
+ .deskOnly{display:none!important}
+ .actions{position:fixed;left:0;right:0;bottom:0;z-index:25;background:#fff;border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));margin:0;box-shadow:0 -6px 20px rgba(15,27,61,.06)}
+ .single .actions{margin:0}.single .actions>*{flex:1}
+ .hasActions{padding-bottom:92px}
+ .brand{display:none}
+}
+@media (min-width:900px){.mobOnly{display:none!important}}
+
+/* parts */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--sh)}
+.stack>*+*{margin-top:14px}
+.muted{color:var(--muted)}.small{font-size:13.5px}.tiny{font-size:12px}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px;background:var(--soft);color:var(--muted);white-space:nowrap}
+.tag.blue{background:var(--blue-s);color:var(--blue)}.tag.teal{background:var(--teal-s);color:var(--teal)}.tag.amber{background:var(--amber-s);color:var(--amber)}.tag.red{background:var(--red-s);color:var(--red)}
+.note{border-radius:12px;padding:12px 14px;font-size:13.5px;display:flex;gap:10px;align-items:flex-start}
+.note svg{flex:none;margin-top:2px}
+.note.blue{background:var(--blue-s)}.note.amber{background:var(--amber-s)}.note.teal{background:var(--teal-s)}.note.red{background:var(--red-s)}.note.grey{background:var(--soft);border:1px solid var(--line)}
+.btn{min-height:48px;border-radius:12px;border:1px solid transparent;font-weight:600;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.primary{background:var(--blue);color:#fff;box-shadow:0 1px 2px rgba(31,79,214,.25)}.primary:hover{background:var(--blue-d)}
+.secondary{background:#fff;border-color:#c9d3e6}.secondary:hover{background:var(--soft)}
+.btn:disabled{background:#cdd5e5;color:#fff;border-color:transparent;box-shadow:none;cursor:not-allowed}
+.link{background:none;border:0;color:var(--blue);font-weight:600;padding:6px 0;min-height:36px}
+.secT{font-size:16px;margin:0 0 10px}
+.eyebrow{font-size:12.5px;color:var(--muted);font-weight:600}
+.sim{font-size:11.5px;font-weight:600;color:var(--muted);background:var(--soft);border:1px dashed #c5cede;border-radius:6px;padding:2px 7px;white-space:nowrap}
+.kv{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px}
+.kv:last-child{border-bottom:0}.kv .k{color:var(--muted)}.kv .v{font-weight:600;text-align:right}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0;scrollbar-width:none}
+.chip{flex:none;border:1px solid #cfd8e8;background:#fff;border-radius:999px;padding:8px 16px;font-weight:600;font-size:13.5px;min-height:42px}
+.chip:hover{border-color:#9fb0d3}.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+
+/* reviewer controls */
+.demo{border:1.5px dashed #8d9bc2;border-radius:14px;padding:14px;background:repeating-linear-gradient(-45deg,#f7f8fc,#f7f8fc 10px,#f2f4fa 10px,#f2f4fa 20px)}
+.demo .dl{display:inline-flex;gap:6px;align-items:center;background:var(--ink);color:#fff;font-size:11.5px;font-weight:600;border-radius:6px;padding:3px 8px}
+.demo h3{font-size:14px;font-family:Inter,sans-serif;font-weight:700;margin:8px 0 2px}
+.demo label{display:flex;gap:8px;align-items:center;font-size:13.5px;min-height:38px;cursor:pointer}
+.demo input{accent-color:var(--ink);width:18px;height:18px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:104px;width:min(520px,calc(100% - 32px));background:var(--ink);color:#fff;border-radius:12px;padding:12px 16px;font-size:14px;z-index:60;box-shadow:0 10px 30px rgba(15,27,61,.3)}
+@media (min-width:900px){.toast{bottom:28px}}
+.empty{text-align:center;padding:48px 16px;color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.boot{display:grid;place-items:center;height:100vh;color:var(--muted)}
+/* discover */
+.dHead{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:16px}
+.dHead h2{font-size:clamp(22px,3vw,30px);line-height:1.15}
+.search{display:flex;align-items:center;gap:8px;border:1px solid #cfd8e8;border-radius:12px;padding:0 6px 0 12px;background:#fff;min-height:48px;width:min(100%,380px);box-shadow:var(--sh)}
+.search input{border:0;outline:0;flex:1;font-size:16px;background:transparent;min-height:46px}
+.search .iconBtn{border:0;width:38px;height:38px}
+.filters{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.catNote{margin:6px 0 14px;font-size:13.5px;color:var(--muted)}
+.infoRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:18px}
+@media (max-width:760px){.infoRow{grid-template-columns:1fr}}
+details.explain{background:#fff;border:1px solid var(--line);border-radius:12px;padding:0 14px}
+details.explain summary{cursor:pointer;font-weight:600;font-size:13.5px;min-height:46px;display:flex;align-items:center;gap:8px;list-style:none}
+details.explain summary::-webkit-details-marker{display:none}
+details.explain summary::after{content:"+";margin-left:auto;font-size:18px;color:var(--muted)}
+details.explain[open] summary::after{content:"−"}
+.riskList{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}
+.riskList li{display:grid;grid-template-columns:110px 1fr;gap:10px;font-size:13px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px}
+.fund{padding:0;overflow:hidden;display:flex;flex-direction:column;transition:box-shadow .15s,border-color .15s}
+.fund:hover{border-color:#c6d2ea;box-shadow:0 2px 4px rgba(15,27,61,.06),0 12px 28px rgba(15,27,61,.08)}
+.fundMain{display:block;width:100%;text-align:left;background:none;border:0;padding:18px 18px 12px;flex:1}
+.fundMain:hover h3{color:var(--blue)}
+.fund h3{font-size:17px;margin:10px 0 2px;line-height:1.3}
+.perf{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:end;margin:14px 0 4px}
+.perf .big{font-family:Manrope,sans-serif;font-weight:800;font-size:24px;line-height:1.1}
+.spark{width:100%;height:46px;display:block}
+.fundStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.stat .l{font-size:11.5px;color:var(--muted);line-height:1.3}.stat .v{font-weight:700;font-size:14.5px}
+.fundFoot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:4px 18px;background:var(--soft)}
+.cmp{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;min-height:44px;cursor:pointer}
+.cmp input{width:18px;height:18px;accent-color:var(--blue)}
+.cmpBar{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;width:min(640px,calc(100% - 24px));z-index:26;background:var(--ink);color:#fff;border-radius:16px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 12px 32px rgba(15,27,61,.3)}
+.cmpBar .t{flex:1;font-size:13.5px}
+.cmpBar .btn{min-height:44px}
+.cmpBar .ghost{background:transparent;color:#fff;border-color:#4a5a8c}
+.cmpBar .primary:disabled{background:#3a4875;color:#aab4d6}
+.hasBar{padding-bottom:96px}
+
+/* risk */
+.riskChip{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.mini{display:inline-grid;grid-template-columns:repeat(6,6px);gap:2px}
+.mini span{height:10px;border-radius:2px;background:#e1e6ef}
+.meter{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:10px 0 6px}
+.meter span{height:10px;border-radius:3px;background:#e4e8f0}
+.on1{background:#3aa99a!important}.on2{background:#66b48f!important}.on3{background:#c9b23f!important}.on4{background:#df9a2f!important}.on5{background:#d9733a!important}.on6{background:#c5513a!important}
+
+/* chart */
+.chartHead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.seg{display:inline-flex;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{border:0;background:transparent;border-radius:8px;padding:6px 14px;font-weight:600;font-size:13px;min-height:36px;color:var(--muted)}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(15,27,61,.12)}
+.plot{position:relative;touch-action:pan-y}
+.plot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ylab{position:absolute;right:0;font-size:11.5px;color:var(--faint);background:rgba(255,255,255,.85);padding:0 4px;border-radius:4px}
+.xlabs{display:flex;justify-content:space-between;font-size:11.5px;color:var(--faint);margin-top:6px}
+.vline{position:absolute;top:0;bottom:0;width:1px;background:#b9c3d8;pointer-events:none}
+.hdot{position:absolute;width:10px;height:10px;border-radius:50%;border:2px solid #fff;transform:translate(-50%,-50%);box-shadow:0 0 0 1px rgba(15,27,61,.2);pointer-events:none}
+.tip{position:absolute;top:-8px;transform:translate(-50%,-100%);background:var(--ink);color:#fff;font-size:12px;border-radius:8px;padding:5px 9px;white-space:nowrap;pointer-events:none;z-index:2}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+
+/* detail */
+.hero{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.hero h2{font-size:clamp(22px,3vw,30px);line-height:1.2;margin:10px 0 4px}
+.returns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.ret{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.ret .v{font-family:Manrope,sans-serif;font-weight:800;font-size:20px}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:560px){.facts{grid-template-columns:1fr}}
+.fact .l{font-size:12.5px;color:var(--muted);font-weight:600}.fact .v{font-family:Manrope,sans-serif;font-weight:800;font-size:19px;margin:2px 0 6px}
+.fact p{margin:0;font-size:13.5px}
+.fact .eg{display:block;margin-top:6px;font-size:12.5px;color:var(--muted)}
+.legal{font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px}
+.investCard .amtBig{font-family:Manrope,sans-serif;font-weight:800;font-size:22px}
+
+/* compare */
+.cHead{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.cFund{border-top:4px solid var(--blue)}.cFund.b{border-top-color:var(--teal)}
+.sel{width:100%;border:1px solid #cfd8e8;border-radius:10px;padding:8px 10px;min-height:46px;background:#fff;font-size:14px;font-weight:700}
+.ctable{width:100%;border-collapse:collapse;font-size:14px}
+.ctable th,.ctable td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
+.ctable tr:last-child th,.ctable tr:last-child td{border-bottom:0}
+.ctable th{font-weight:600;color:var(--muted);font-size:13px;width:30%}
+.ctable td{width:35%;font-weight:600}
+.ctable tr.diff th{color:var(--ink)}
+.ctable tr.diff th::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--blue);margin-right:7px;vertical-align:middle}
+.ctable .hint{display:block;margin-top:3px}
+.toggle{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;cursor:pointer;min-height:40px}
+.toggle input{width:18px;height:18px;accent-color:var(--blue)}
+
+/* amount, review, payment */
+.fundBar{display:flex;gap:14px;align-items:center}
+.fundBar .ic{width:44px;height:44px;border-radius:12px;background:var(--blue-s);color:var(--blue);display:grid;place-items:center;font-family:Manrope,sans-serif;font-weight:800;flex:none}
+.amt{display:flex;align-items:center;gap:6px;border:2px solid #cfd8e8;border-radius:16px;padding:6px 16px;background:#fff;margin-top:8px}
+.amt:focus-within{border-color:var(--blue);box-shadow:0 0 0 4px var(--blue-s)}
+.amt.err{border-color:var(--red);box-shadow:none}
+.amt span{font-family:Manrope,sans-serif;font-size:30px;font-weight:700;color:var(--muted)}
+.amt input{border:0;outline:0;font-family:Manrope,sans-serif;font-size:34px;font-weight:800;width:100%;min-height:60px;background:transparent}
+.errMsg{color:var(--red);font-size:13.5px;font-weight:600;margin-top:8px;display:flex;gap:6px;align-items:center}
+.sumAmt{font-family:Manrope,sans-serif;font-weight:800;font-size:30px;line-height:1.1;margin:4px 0}
+.bigLine{font-size:clamp(20px,2.6vw,26px);line-height:1.3}
+.bigLine b{font-family:Manrope,sans-serif}
+.consent{display:flex;gap:12px;align-items:flex-start;font-size:14px;padding:14px;border:1.5px solid var(--line);border-radius:14px;cursor:pointer;background:#fff}
+.consent.on{border-color:var(--blue);background:#f8faff}
+.consent input{width:20px;height:20px;margin-top:1px;accent-color:var(--blue);flex:none}
+.opt{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;background:#fff}
+.opt.on{border-color:var(--blue);background:#f8faff}
+.opt input[type=radio]{margin-top:3px;accent-color:var(--blue);width:18px;height:18px;flex:none}
+.opt .pic{width:40px;height:40px;border-radius:10px;background:var(--soft);border:1px solid var(--line);display:grid;place-items:center;flex:none;color:var(--ink)}
+.field{width:100%;border:1px solid #cfd8e8;border-radius:10px;padding:10px 12px;font-size:16px;min-height:46px;background:#fff;margin-top:10px}
+
+/* status screens */
+.state{text-align:center;padding:8px 4px 4px}
+.state .ico{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;margin:6px auto 14px}
+.state h2{font-size:clamp(23px,3vw,28px);margin-bottom:6px}
+.spin{width:60px;height:60px;border-radius:50%;border:5px solid var(--blue-s);border-top-color:var(--blue);animation:sp 1s linear infinite;margin:18px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* timeline */
+.tl{list-style:none;margin:0;padding:0}
+.tl-step{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;position:relative;padding-bottom:22px}
+.tl-step:last-child{padding-bottom:0}
+.tl-step::before{content:"";position:absolute;left:16px;top:36px;bottom:2px;width:2px;background:var(--line)}
+.tl-step:last-child::before{display:none}
+.tl-step.done::before{background:var(--teal)}
+.tl-dot{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:2px solid #cfd8e8;background:#fff;position:relative;z-index:1}
+.tl-step.done .tl-dot{background:var(--teal);border-color:var(--teal)}
+.tl-step.current .tl-dot{border-color:var(--blue);background:var(--blue-s)}
+.tl-step.current .tl-dot i{width:10px;height:10px;border-radius:50%;background:var(--blue)}
+.tl-step.waiting .tl-dot{border-color:var(--amber);background:var(--amber-s)}
+.tl-step.failed .tl-dot{border-color:var(--red);background:var(--red-s)}
+.tl-step h4{font-size:15px;margin:5px 0 2px}
+.tl-step p{margin:3px 0 0;font-size:13px;color:var(--muted)}
+.tl-step.upcoming h4{color:var(--muted)}
+@media (min-width:700px){
+ .tl.h{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+ .tl.h .tl-step{grid-template-columns:1fr;padding:0 16px 0 0;gap:10px}
+ .tl.h .tl-step::before{left:44px;right:10px;top:16px;bottom:auto;width:auto;height:2px}
+}
+.orderCard{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left}
+.orderCard:hover{border-color:#c6d2ea}
+
+/* reviewer drawer */
+.scrim{position:fixed;inset:0;background:rgba(15,27,61,.4);z-index:70}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:#fff;z-index:71;display:flex;flex-direction:column;box-shadow:-12px 0 40px rgba(15,27,61,.2)}
+.drawerHead{background:var(--ink);color:#fff;padding:16px 18px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.drawerHead h2{font-size:18px}
+.drawerHead p{margin:4px 0 0;font-size:12.5px;color:#c8d2f0}
+.drawerHead .iconBtn{background:transparent;border-color:#4a5a8c;color:#fff}
+.drawerBody{padding:18px;overflow-y:auto;flex:1}
+.drawerBody ol{padding-left:20px;margin:12px 0 16px}
+.drawerBody li{margin-bottom:12px;font-size:13.5px}
+.drawerBody li b{display:block;font-size:14px}
+.cmpScreen{max-width:1040px}
+.showS{display:none}
+.cFund .riskChip{white-space:normal;flex-wrap:wrap;row-gap:4px}
+@media (max-width:480px){.hideS{display:none}.showS{display:inline}.top h1{font-size:16px}.pill{padding:8px 12px}.stripIn{padding:6px 14px}.cHead{gap:8px}.cFund{padding:12px}}
+</style>
+</head>
+<body>
+<div id="root"><div class="boot">Loading the prototype…</div></div>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script>
+{
+function _extends() { return _extends = Object.assign ? Object.assign.bind() : function (n) { for (var e = 1; e < arguments.length; e++) { var t = arguments[e]; for (var r in t) ({}).hasOwnProperty.call(t, r) && (n[r] = t[r]); } return n; }, _extends.apply(null, arguments); }
+const {
+  useState,
+  useEffect,
+  useRef
+} = React;
+
+/* ---------- Sample data (fictional) ---------- */
+const FUNDS = [{
+  id: 'aarohan',
+  name: 'Aarohan Large Cap Fund',
+  amc: 'Aarohan Mutual Fund',
+  category: 'Large Cap',
+  group: 'Equity',
+  risk: 6,
+  r1: 12.4,
+  r3: 14.1,
+  r5: 15.2,
+  er: 0.68,
+  exitShort: '1% within 1 yr',
+  exitLoad: '1% if sold within 1 year',
+  exitMeaning: 'Selling within a year costs ₹10 for every ₹1,000 you take out. No charge after a year.',
+  min: 1000,
+  nav: 84.32,
+  objective: 'Aims for long-term growth by investing mainly in the 100 largest listed Indian companies.',
+  horizon: 'Commonly used for goals 5 or more years away.'
+}, {
+  id: 'nadi',
+  name: 'Nadi Flexi Cap Fund',
+  amc: 'Nadi Mutual Fund',
+  category: 'Flexi Cap',
+  group: 'Equity',
+  risk: 6,
+  r1: 15.8,
+  r3: 17.3,
+  r5: 19.0,
+  er: 0.74,
+  exitShort: '1% within 1 yr',
+  exitLoad: '1% if sold within 1 year',
+  exitMeaning: 'Selling within a year costs ₹10 for every ₹1,000 you take out. No charge after a year.',
+  min: 500,
+  nav: 61.05,
+  objective: 'Invests across large, mid-sized and small companies, changing the mix as the fund manager sees fit.',
+  horizon: 'Commonly used for goals 5 or more years away.'
+}, {
+  id: 'vriksh',
+  name: 'Vriksh Nifty 50 Index Fund',
+  amc: 'Vriksh Mutual Fund',
+  category: 'Index',
+  group: 'Index',
+  risk: 6,
+  r1: 11.9,
+  r3: 13.8,
+  r5: 15.0,
+  er: 0.18,
+  exitShort: 'Nil',
+  exitLoad: 'Nil',
+  exitMeaning: 'No charge whenever you sell.',
+  min: 100,
+  nav: 27.40,
+  objective: 'Copies the Nifty 50 index. It aims to match the index, not to beat it.',
+  horizon: 'Commonly used for goals 5 or more years away.'
+}, {
+  id: 'kosh',
+  name: 'Kosh ELSS Tax Saver Fund',
+  amc: 'Kosh Mutual Fund',
+  category: 'ELSS',
+  group: 'Tax saving',
+  risk: 6,
+  r1: 14.6,
+  r3: 16.2,
+  r5: 17.1,
+  er: 0.82,
+  exitShort: 'Nil, 3-yr lock-in',
+  exitLoad: 'Nil (3-year lock-in)',
+  lockin: '3 years',
+  exitMeaning: 'You cannot sell for 3 years from the date units are allotted. After that, no charge.',
+  min: 500,
+  nav: 112.76,
+  objective: 'An equity fund with a 3-year lock-in. Investments may qualify for a deduction under Section 80C (old tax regime).',
+  horizon: 'Money is locked for at least 3 years.'
+}, {
+  id: 'sthir',
+  name: 'Sthir Short Duration Fund',
+  amc: 'Sthir Mutual Fund',
+  category: 'Short Duration',
+  group: 'Debt',
+  risk: 3,
+  r1: 7.6,
+  r3: 6.9,
+  r5: 6.8,
+  er: 0.35,
+  exitShort: 'Nil',
+  exitLoad: 'Nil',
+  exitMeaning: 'No charge whenever you sell.',
+  min: 5000,
+  nav: 32.18,
+  objective: 'Lends to the government and companies for about 1 to 3 years, aiming for steadier returns than equity.',
+  horizon: 'Commonly used for goals 1 to 3 years away.'
+}, {
+  id: 'saral',
+  name: 'Saral Liquid Fund',
+  amc: 'Saral Mutual Fund',
+  category: 'Liquid',
+  group: 'Debt',
+  risk: 2,
+  r1: 7.1,
+  r3: 6.4,
+  r5: 5.3,
+  er: 0.20,
+  exitShort: 'Small, within 7 days',
+  exitLoad: 'Small graded charge if sold within 7 days',
+  exitMeaning: 'A small charge applies only if you sell within 7 days.',
+  min: 1000,
+  nav: 2214.60,
+  objective: 'Puts money in very short-term loans and bills. Used to park money you may need soon.',
+  horizon: 'Commonly used for money needed within months.'
+}];
+const RISK = ['Low', 'Low to Moderate', 'Moderate', 'Moderately High', 'High', 'Very High'];
+const RISK_MEANING = {
+  2: 'Small ups and downs. Value rarely falls much.',
+  3: 'Some ups and downs. Value can fall for short periods.',
+  6: 'Big ups and downs. Value can fall 20% or more in a bad year.'
+};
+const FILTERS = [{
+  id: 'All',
+  note: 'All sample funds. Tap a category to see what it means.'
+}, {
+  id: 'Equity',
+  note: 'Equity funds buy company shares. They can rise or fall a lot in the short term.'
+}, {
+  id: 'Index',
+  note: 'Index funds copy a market index such as the Nifty 50, usually at the lowest cost.'
+}, {
+  id: 'Tax saving',
+  note: 'ELSS funds are equity funds with a 3-year lock-in and a possible tax deduction.'
+}, {
+  id: 'Debt',
+  note: 'Debt funds lend money to the government and companies. Usually steadier than equity.'
+}];
+const byId = id => FUNDS.find(f => f.id === id);
+const catLabel = f => f.group === f.category ? f.category : f.group + ' · ' + f.category;
+
+/* ---------- Helpers ---------- */
+const inr = n => '₹' + Number(n).toLocaleString('en-IN', {
+  maximumFractionDigits: 2
+});
+const isWeekday = d => d.getDay() !== 0 && d.getDay() !== 6;
+const addWorkDays = (d, n) => {
+  const x = new Date(d);
+  while (n > 0) {
+    x.setDate(x.getDate() + 1);
+    if (isWeekday(x)) n--;
+  }
+  return x;
+};
+const navDateFor = t => {
+  const d = new Date(t);
+  return isWeekday(d) && d.getHours() < 15 ? d : addWorkDays(d, 1);
+};
+const fmtDate = d => new Date(d).toLocaleDateString('en-IN', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short'
+});
+const fmtTime = d => new Date(d).toLocaleTimeString('en-IN', {
+  hour: '2-digit',
+  minute: '2-digit'
+});
+const newId = () => 'MF' + String(Math.floor(10000000 + Math.random() * 89999999));
+function validateAmount(raw, min) {
+  const s = String(raw).replace(/,/g, '').trim();
+  if (!s) return {
+    ok: false,
+    msg: ''
+  };
+  if (!/^\d+$/.test(s)) return {
+    ok: false,
+    msg: 'Enter the amount in whole rupees, numbers only.'
+  };
+  const n = Number(s);
+  if (n < min) return {
+    ok: false,
+    msg: `The minimum for this fund is ${inr(min)}. You entered ${inr(n)}.`
+  };
+  if (n > 1000000) return {
+    ok: false,
+    msg: 'For this prototype, enter up to ₹10,00,000.'
+  };
+  return {
+    ok: true,
+    n
+  };
+}
+
+/* ---------- Plain-language risk levels ---------- */
+const RISK_PLAIN = ['Value moves very little.', 'Small ups and downs; value rarely falls much.', 'Some ups and downs; value can fall for short periods.', 'Noticeable ups and downs; losses are possible over a year.', 'Large ups and downs; losses of 10% or more are possible in a bad year.', 'Big ups and downs; value can fall 20% or more in a bad year.'];
+const PAST = 'Past returns are not a guarantee of future returns. Fund value can go down as well as up.';
+
+/* ---------- Illustrative NAV history (generated, fictional) ----------
+   Built so the 1Y, 3Y and 5Y figures shown match the sample returns exactly. */
+function seeded(seed) {
+  let s = seed % 2147483647 || 1;
+  return () => {
+    s = s * 16807 % 2147483647;
+    return (s - 1) / 2147483646;
+  };
+}
+const SERIES = {};
+function navSeries(f) {
+  if (SERIES[f.id]) return SERIES[f.id];
+  const rnd = seeded(f.id.split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 2147483647, 7));
+  const vol = f.risk >= 6 ? 0.045 : f.risk >= 3 ? 0.006 : 0.002;
+  const segs = [[24, Math.pow(1 + f.r5 / 100, 5) / Math.pow(1 + f.r3 / 100, 3)], [24, Math.pow(1 + f.r3 / 100, 3) / (1 + f.r1 / 100)], [12, 1 + f.r1 / 100]];
+  const logs = [];
+  segs.forEach(([n, factor]) => {
+    const drift = Math.log(factor) / n;
+    let noise = Array.from({
+      length: n
+    }, () => (rnd() + rnd() + rnd() - 1.5) * vol * 1.4);
+    const mean = noise.reduce((a, b) => a + b, 0) / n;
+    noise.forEach(x => logs.push(drift + x - mean));
+  });
+  const vals = [f.nav];
+  for (let i = logs.length - 1; i >= 0; i--) vals.unshift(vals[0] / Math.exp(logs[i]));
+  return SERIES[f.id] = vals; // 61 monthly points, oldest first
+}
+const monthLabel = (k, n) => {
+  const d = new Date();
+  d.setDate(1);
+  d.setMonth(d.getMonth() - (n - 1 - k));
+  return d.toLocaleDateString('en-IN', {
+    month: 'short',
+    year: 'numeric'
+  });
+};
+const PERIODS = [['1Y', 12], ['3Y', 36], ['5Y', 60]];
+const lastN = (arr, m) => arr.slice(arr.length - m - 1);
+
+/* ---------- Icons ---------- */
+const P = {
+  back: 'M15 5l-7 7 7 7',
+  search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm9 16l-4.5-4.5',
+  check: 'M5 12.5l4.5 4.5L19 7.5',
+  x: 'M6 6l12 12M18 6L6 18',
+  info: 'M12 11v6M12 7.5v.5',
+  clock: 'M12 7v5l3 2',
+  alert: 'M12 8v5M12 16.5v.5',
+  phone: 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2',
+  at: 'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0zm0 0v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1',
+  bank: 'M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18',
+  guide: 'M5 4h11l3 3v13H5zM9 10h6M9 14h6'
+};
+function Icon({
+  n,
+  s = 20,
+  c = 'currentColor',
+  w = 2,
+  ring
+}) {
+  return /*#__PURE__*/React.createElement("svg", {
+    width: s,
+    height: s,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: c,
+    strokeWidth: w,
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    "aria-hidden": "true"
+  }, ring && /*#__PURE__*/React.createElement("circle", {
+    cx: "12",
+    cy: "12",
+    r: "9.5"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: P[n]
+  }));
+}
+
+/* ---------- Shared pieces ---------- */
+const RiskMeter = ({
+  level
+}) => /*#__PURE__*/React.createElement("div", {
+  className: "meter",
+  role: "img",
+  "aria-label": 'Risk level ' + level + ' of 6: ' + RISK[level - 1]
+}, [1, 2, 3, 4, 5, 6].map(i => /*#__PURE__*/React.createElement("span", {
+  key: i,
+  className: i <= level ? 'on' + i : ''
+})));
+const RiskChip = ({
+  level
+}) => /*#__PURE__*/React.createElement("span", {
+  className: "riskChip",
+  title: RISK_PLAIN[level - 1]
+}, /*#__PURE__*/React.createElement("span", {
+  className: "mini",
+  "aria-hidden": "true"
+}, [1, 2, 3, 4, 5, 6].map(i => /*#__PURE__*/React.createElement("span", {
+  key: i,
+  className: i <= level ? 'on' + i : ''
+}))), RISK[level - 1], " risk ", /*#__PURE__*/React.createElement("span", {
+  className: "muted",
+  style: {
+    fontWeight: 500
+  }
+}, "(", level, "/6)"));
+const Note = ({
+  kind = 'blue',
+  icon = 'info',
+  children
+}) => /*#__PURE__*/React.createElement("div", {
+  className: 'note ' + kind
+}, /*#__PURE__*/React.createElement(Icon, {
+  n: icon,
+  ring: true,
+  s: 18,
+  c: kind === 'amber' ? 'var(--amber)' : kind === 'red' ? 'var(--red)' : kind === 'teal' ? 'var(--teal)' : kind === 'grey' ? 'var(--muted)' : 'var(--blue)'
+}), /*#__PURE__*/React.createElement("div", null, children));
+const KV = ({
+  k,
+  v
+}) => /*#__PURE__*/React.createElement("div", {
+  className: "kv"
+}, /*#__PURE__*/React.createElement("span", {
+  className: "k"
+}, k), /*#__PURE__*/React.createElement("span", {
+  className: "v"
+}, v));
+const Demo = ({
+  title,
+  children
+}) => /*#__PURE__*/React.createElement("div", {
+  className: "demo"
+}, /*#__PURE__*/React.createElement("span", {
+  className: "dl"
+}, /*#__PURE__*/React.createElement(Icon, {
+  n: "guide",
+  s: 13
+}), " Reviewer control \xB7 not shown to customers"), title && /*#__PURE__*/React.createElement("h3", null, title), children);
+/* layout: 'wide' | 'single' | 'split'. Actions sit in the side panel on desktop and in a fixed bar on phones. */
+function Screen({
+  layout = 'single',
+  children,
+  side,
+  actions,
+  extra = ''
+}) {
+  const act = actions && /*#__PURE__*/React.createElement("div", {
+    className: "actions"
+  }, actions);
+  if (layout === 'split') return /*#__PURE__*/React.createElement("div", {
+    className: 'screen split ' + (act ? 'hasActions ' : '') + extra
+  }, /*#__PURE__*/React.createElement("div", null, children), /*#__PURE__*/React.createElement("div", {
+    className: "side"
+  }, side, act));
+  return /*#__PURE__*/React.createElement("div", {
+    className: 'screen ' + layout + ' ' + (act ? 'hasActions ' : '') + extra
+  }, children, act);
+}
+function Spark({
+  data,
+  color = 'var(--blue)'
+}) {
+  const lo = Math.min(...data),
+    hi = Math.max(...data),
+    n = data.length;
+  const pts = data.map((v, i) => `${(i / (n - 1) * 100).toFixed(2)},${(38 - (v - lo) / (hi - lo || 1) * 34).toFixed(2)}`).join(' ');
+  return /*#__PURE__*/React.createElement("svg", {
+    className: "spark",
+    viewBox: "0 0 100 40",
+    preserveAspectRatio: "none",
+    "aria-hidden": "true"
+  }, /*#__PURE__*/React.createElement("polygon", {
+    points: `0,40 ${pts} 100,40`,
+    fill: color,
+    opacity: ".08"
+  }), /*#__PURE__*/React.createElement("polyline", {
+    points: pts,
+    fill: "none",
+    stroke: color,
+    strokeWidth: "2",
+    vectorEffect: "non-scaling-stroke",
+    strokeLinejoin: "round"
+  }));
+}
+function LineChart({
+  series,
+  colors,
+  names,
+  fmt,
+  height = 220,
+  totalPoints = 61
+}) {
+  const ref = useRef();
+  const [hov, setHov] = useState(null);
+  const n = series[0].length,
+    all = series.flat();
+  let lo = Math.min(...all),
+    hi = Math.max(...all);
+  const pad = (hi - lo) * 0.1 || 1;
+  const top = hi + pad,
+    bot = lo - pad;
+  const X = i => i / (n - 1) * 100,
+    Y = v => (1 - (v - bot) / (top - bot)) * 100;
+  const d = s => s.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(2) + ' ' + Y(v).toFixed(2)).join('');
+  const move = e => {
+    const r = ref.current.getBoundingClientRect();
+    setHov(Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (n - 1)));
+  };
+  const off = totalPoints - n;
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "plot",
+    ref: ref,
+    style: {
+      height
+    },
+    onPointerMove: move,
+    onPointerLeave: () => setHov(null),
+    role: "img",
+    "aria-label": 'Illustrative sample NAV chart from ' + monthLabel(off, totalPoints) + ' to ' + monthLabel(totalPoints - 1, totalPoints)
+  }, /*#__PURE__*/React.createElement("svg", {
+    viewBox: "0 0 100 100",
+    preserveAspectRatio: "none",
+    "aria-hidden": "true"
+  }, [0, 25, 50, 75, 100].map(g => /*#__PURE__*/React.createElement("line", {
+    key: g,
+    x1: "0",
+    x2: "100",
+    y1: g,
+    y2: g,
+    stroke: "#e8ecf3",
+    strokeWidth: "1",
+    vectorEffect: "non-scaling-stroke"
+  })), series.length === 1 && /*#__PURE__*/React.createElement("path", {
+    d: d(series[0]) + ' L100 100 L0 100 Z',
+    fill: colors[0],
+    opacity: ".07"
+  }), series.map((s, k) => /*#__PURE__*/React.createElement("path", {
+    key: k,
+    d: d(s),
+    fill: "none",
+    stroke: colors[k],
+    strokeWidth: "2.25",
+    vectorEffect: "non-scaling-stroke",
+    strokeLinejoin: "round"
+  }))), /*#__PURE__*/React.createElement("span", {
+    className: "ylab",
+    style: {
+      top: 4
+    }
+  }, fmt(hi)), /*#__PURE__*/React.createElement("span", {
+    className: "ylab",
+    style: {
+      bottom: 4
+    }
+  }, fmt(lo)), hov !== null && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    className: "vline",
+    style: {
+      left: X(hov) + '%'
+    }
+  }), series.map((s, k) => /*#__PURE__*/React.createElement("span", {
+    key: k,
+    className: "hdot",
+    style: {
+      left: X(hov) + '%',
+      top: Y(s[hov]) + '%',
+      background: colors[k]
+    }
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "tip",
+    style: {
+      left: Math.min(80, Math.max(20, X(hov))) + '%'
+    }
+  }, monthLabel(off + hov, totalPoints), " \xB7 ", series.map((s, k) => (names ? names[k] + ' ' : '') + fmt(s[hov])).join(' · ')))), /*#__PURE__*/React.createElement("div", {
+    className: "xlabs"
+  }, /*#__PURE__*/React.createElement("span", null, monthLabel(off, totalPoints)), /*#__PURE__*/React.createElement("span", null, monthLabel(totalPoints - 1, totalPoints))));
+}
+const Seg = ({
+  value,
+  onChange,
+  label
+}) => /*#__PURE__*/React.createElement("div", {
+  className: "seg",
+  role: "group",
+  "aria-label": label
+}, PERIODS.map(([p]) => /*#__PURE__*/React.createElement("button", {
+  key: p,
+  className: value === p ? 'on' : '',
+  "aria-pressed": value === p,
+  onClick: () => onChange(p)
+}, p)));
+
+/* ---------- 1. Discover ---------- */
+function Discover({
+  app
+}) {
+  const {
+    q,
+    cat
+  } = app.disc;
+  const list = FUNDS.filter(f => (cat === 'All' || f.group === cat) && (f.name + ' ' + f.category + ' ' + f.group).toLowerCase().includes(q.trim().toLowerCase()));
+  const note = FILTERS.find(f => f.id === cat).note;
+  const sel = app.cmp;
+  return /*#__PURE__*/React.createElement("div", {
+    className: 'screen wide' + (sel.length ? ' hasBar' : '')
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "dHead"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h2", null, "Find a mutual fund"), /*#__PURE__*/React.createElement("p", {
+    className: "muted",
+    style: {
+      margin: '6px 0 0'
+    }
+  }, "Every number comes with a plain explanation. One-time investment only.")), /*#__PURE__*/React.createElement("label", {
+    className: "search"
+  }, /*#__PURE__*/React.createElement(Icon, {
+    n: "search",
+    c: "var(--muted)"
+  }), /*#__PURE__*/React.createElement("input", {
+    "aria-label": "Search funds",
+    placeholder: "Search by fund name or type",
+    value: q,
+    onChange: e => app.setDisc({
+      q: e.target.value,
+      cat
+    })
+  }), q && /*#__PURE__*/React.createElement("button", {
+    className: "iconBtn",
+    "aria-label": "Clear search",
+    onClick: () => app.setDisc({
+      q: '',
+      cat
+    })
+  }, /*#__PURE__*/React.createElement(Icon, {
+    n: "x",
+    s: 18
+  })))), /*#__PURE__*/React.createElement("div", {
+    className: "filters"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "chips",
+    role: "tablist",
+    "aria-label": "Fund categories"
+  }, FILTERS.map(f => /*#__PURE__*/React.createElement("button", {
+    key: f.id,
+    role: "tab",
+    "aria-selected": cat === f.id,
+    className: 'chip' + (cat === f.id ? ' on' : ''),
+    onClick: () => app.setDisc({
+      q,
+      cat: f.id
+    })
+  }, f.id))), /*#__PURE__*/React.createElement("span", {
+    className: "tiny muted"
+  }, list.length, " of ", FUNDS.length, " sample funds")), /*#__PURE__*/React.createElement("p", {
+    className: "catNote"
+  }, note), /*#__PURE__*/React.createElement("div", {
+    className: "infoRow"
+  }, /*#__PURE__*/React.createElement(Note, {
+    kind: "amber",
+    icon: "alert"
+  }, /*#__PURE__*/React.createElement("b", null, "Returns shown are past performance of fictional sample funds."), " ", PAST.split('. ')[0], "."), /*#__PURE__*/React.createElement("details", {
+    className: "explain"
+  }, /*#__PURE__*/React.createElement("summary", null, /*#__PURE__*/React.createElement(Icon, {
+    n: "info",
+    ring: true,
+    s: 18,
+    c: "var(--blue)"
+  }), " What do the risk levels mean?"), /*#__PURE__*/React.createElement("ul", {
+    className: "riskList"
+  }, RISK.map((r, i) => /*#__PURE__*/React.createElement("li", {
+    key: r
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "riskChip"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "mini",
+    "aria-hidden": "true"
+  }, [1, 2, 3, 4, 5, 6].map(j => /*#__PURE__*/React.createElement("span", {
+    key: j,
+    className: j <= i + 1 ? 'on' + j : ''
+  }))), r), /*#__PURE__*/React.createElement("span", {
+    className: "muted"
+  }, RISK_PLAIN[i])))))), /*#__PURE__*/React.createElement("div", {
+    className: "grid"
+  }, list.map(f => /*#__PURE__*/React.createElement("article", {
+    key: f.id,
+    className: "card fund"
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "fundMain",
+    onClick: () => app.go('detail', {
+      fundId: f.id
+    }),
+    "aria-label": 'View details of ' + f.name
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "row",
+    style: {
+      alignItems: 'center'
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "tag blue"
+  }, catLabel(f)), /*#__PURE__*/React.createElement(RiskChip, {
+    level: f.risk
+  })), /*#__PURE__*/React.createElement("h3", null, f.name), /*#__PURE__*/React.createElement("div", {
+    className: "tiny muted"
+  }, f.amc, " \xB7 Direct \xB7 Growth"), /*#__PURE__*/React.createElement("div", {
+    className: "perf"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "tiny muted"
+  }, "3Y return (past)"), /*#__PURE__*/React.createElement("div", {
+    className: "big num"
+  }, f.r3.toFixed(1), "%", /*#__PURE__*/React.createElement("span", {
+    className: "tiny muted",
+    style: {
+      fontWeight: 600
+    }
+  }, " p.a."))), /*#__PURE__*/React.createElement(Spark, {
+    data: lastN(navSeries(f), 36),
+    color: f.group === 'Debt' ? 'var(--teal)' : 'var(--blue)'
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "tiny muted"
+  }, "Sample NAV, last 3 years (illustrative)"), /*#__PURE__*/React.createElement("div", {
+    className: "fundStats"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "stat"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "l"
+  }, "1Y (past)"), /*#__PURE__*/React.createElement("div", {
+    className: "v num"
+  }, f.r1.toFixed(1), "%")), /*#__PURE__*/React.createElement("div", {
+    className: "stat"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "l"
+  }, "5Y p.a. (past)"), /*#__PURE__*/React.createElement("div", {
+    className: "v num"
+  }, f.r5.toFixed(1), "%")), /*#__PURE__*/React.createElement("div", {
+    className: "stat"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "l"
+  }, "Expense ratio"), /*#__PURE__*/React.createElement("div", {
+    className: "v num"
+  }, f.er.toFixed(2), "%")), /*#__PURE__*/React.createElement("div", {
+    className: "stat"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "l"
+  }, "Min. to invest"), /*#__PURE__*/React.createElement("div", {
+    className: "v num"
+  }, inr(f.min))))), /*#__PURE__*/React.createElement("div", {
+    className: "fundFoot"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "cmp"
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "checkbox",
+    checked: sel.includes(f.id),
+    onChange: () => app.toggleCmp(f.id)
+  }), " Compare"), /*#__PURE__*/React.createElement("button", {
+    className: "link",
+    onClick: () => app.go('detail', {
+      fundId: f.id
+    })
+  }, "View details"))))), list.length === 0 && /*#__PURE__*/React.createElement("div", {
+    className: "empty"
+  }, /*#__PURE__*/React.createElement("b", null, "No funds match \u201C", q, "\u201D."), /*#__PURE__*/React.createElement("br", null), "Try another name, or ", /*#__PURE__*/React.createElement("button", {
+    className: "link",
+    onClick: () => app.setDisc({
+      q: '',
+      cat: 'All'
+    })
+  }, "show all funds"), "."), /*#__PURE__*/React.createElement("p", {
+    className: "tiny muted",
+    style: {
+      marginTop: 20
+    }
+  }, "Sample data. These funds, returns and charts are fictional and for demonstration only."), sel.length > 0 && /*#__PURE__*/React.createElement("div", {
+    className: "cmpBar",
+    role: "region",
+    "aria-label": "Compare selection"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "t"
+  }, sel.length === 1 ? 'Pick one more fund to compare' : '2 funds selected'), /*#__PURE__*/React.createElement("button", {
+    className: "btn ghost",
+    style: {
+      flex: '0 0 auto'
+    },
+    onClick: () => app.setCmp([])
+  }, "Clear"), /*#__PURE__*/React.createElement("button", {
+    className: "btn primary",
+    disabled: sel.length < 2,
+    onClick: () => app.go('compare', {
+      a: sel[0],
+      b: sel[1]
+    })
+  }, "Compare")));
+}
+
+/* ---------- 2. Fund details ---------- */
+function Detail({
+  app,
+  fundId
+}) {
+  const f = byId(fundId);
+  const [per, setPer] = useState('3Y');
+  const m = PERIODS.find(p => p[0] === per)[1];
+  const grown = Math.round(10000 * Math.pow(1 + f.r3 / 100, 3) / 10) * 10;
+  const other = FUNDS.find(x => x.id !== f.id && x.group === f.group)?.id || FUNDS.find(x => x.id !== f.id).id;
+  return /*#__PURE__*/React.createElement(Screen, {
+    layout: "split",
+    side: /*#__PURE__*/React.createElement("div", {
+      className: "card investCard deskOnly"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "eyebrow"
+    }, "Start a one-time investment"), /*#__PURE__*/React.createElement("div", {
+      className: "row",
+      style: {
+        marginTop: 8
+      }
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "muted small"
+    }, "Minimum"), /*#__PURE__*/React.createElement("span", {
+      className: "amtBig num"
+    }, inr(f.min))), /*#__PURE__*/React.createElement(KV, {
+      k: "Exit load",
+      v: f.exitShort
+    }), /*#__PURE__*/React.createElement(KV, {
+      k: "Risk",
+      v: RISK[f.risk - 1]
+    }), /*#__PURE__*/React.createElement(KV, {
+      k: "NAV (sample)",
+      v: inr(f.nav)
+    })),
+    actions: /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
+      className: "btn secondary",
+      onClick: () => app.go('compare', {
+        a: f.id,
+        b: other
+      })
+    }, "Compare"), /*#__PURE__*/React.createElement("button", {
+      className: "btn primary",
+      onClick: () => app.startInvest(f.id)
+    }, "Invest now"))
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "hero"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", {
+    className: "tag blue"
+  }, catLabel(f)), /*#__PURE__*/React.createElement("h2", null, f.name), /*#__PURE__*/React.createElement("div", {
+    className: "small muted"
+  }, f.amc, " \xB7 Direct plan \xB7 Growth \xB7 NAV ", inr(f.nav), " ", /*#__PURE__*/React.createElement("span", {
+    className: "sim"
+  }, "sample")))), /*#__PURE__*/React.createElement("div", {
+    className: "stack",
+    style: {
+      marginTop: 18
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card"
+  }, /*#__PURE__*/React.createElement("h3", {
+    className: "secT"
+  }, "What this fund does"), /*#__PURE__*/React.createElement("p", {
+    style: {
+      margin: 0
+    }
+  }, f.objective), /*#__PURE__*/React.createElement("p", {
+    className: "small muted",
+    style: {
+      margin: '6px 0 0'
+    }
+  }, f.horizon)), /*#__PURE__*/React.createElement("div", {
+    className: "card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "chartHead"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h3", {
+    className: "secT",
+    style: {
+      margin: 0
+    }
+  }, "Past performance"), /*#__PURE__*/React.createElement("div", {
+    className: "tiny muted"
+  }, "Sample NAV history, illustrative only")), /*#__PURE__*/React.createElement(Seg, {
+    value: per,
+    onChange: setPer,
+    label: "Chart period"
+  })), /*#__PURE__*/React.createElement(LineChart, {
+    series: [lastN(navSeries(f), m)],
+    colors: ['#1f4fd6'],
+    fmt: v => '₹' + v.toFixed(2)
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "returns"
+  }, [['1 year', f.r1, 'total'], ['3 years', f.r3, 'per year'], ['5 years', f.r5, 'per year']].map(([l, v, u]) => /*#__PURE__*/React.createElement("div", {
+    className: "ret",
+    key: l
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "tiny muted"
+  }, l), /*#__PURE__*/React.createElement("div", {
+    className: "v num"
+  }, v.toFixed(1), "%"), /*#__PURE__*/React.createElement("div", {
+    className: "tiny muted"
+  }, u)))), /*#__PURE__*/React.createElement("p", {
+    className: "small",
+    style: {
+      margin: '12px 0'
+    }
+  }, "In this sample, \u20B910,000 invested 3 years ago would be worth about ", /*#__PURE__*/React.createElement("b", {
+    className: "num"
+  }, inr(grown)), " today."), /*#__PURE__*/React.createElement(Note, {
+    kind: "amber",
+    icon: "alert"
+  }, /*#__PURE__*/React.createElement("b", null, PAST))), /*#__PURE__*/React.createElement("div", {
+    className: "card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "row",
+    style: {
+      alignItems: 'center'
+    }
+  }, /*#__PURE__*/React.createElement("h3", {
+    className: "secT",
+    style: {
+      margin: 0
+    }
+  }, "Risk level"), /*#__PURE__*/React.createElement("b", null, RISK[f.risk - 1], " \xB7 ", f.risk, " of 6")), /*#__PURE__*/React.createElement(RiskMeter, {
+    level: f.risk
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "row tiny muted"
+  }, /*#__PURE__*/React.createElement("span", null, "Low"), /*#__PURE__*/React.createElement("span", null, "Very High")), /*#__PURE__*/React.createElement("p", {
+    className: "small",
+    style: {
+      margin: '10px 0 0'
+    }
+  }, /*#__PURE__*/React.createElement("b", null, "In plain words:"), " ", RISK_PLAIN[f.risk - 1], " Higher risk usually means bigger swings, in both directions.")), /*#__PURE__*/React.createElement("h3", {
+    className: "secT",
+    style: {
+      margin: '22px 0 10px'
+    }
+  }, "Key facts in plain words"), /*#__PURE__*/React.createElement("div", {
+    className: "facts"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card fact"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "l"
+  }, "Expense ratio"), /*#__PURE__*/React.createElement("div", {
+    className: "v num"
+  }, f.er.toFixed(2), "% a year"), /*#__PURE__*/React.createElement("p", null, "The fund\u2019s yearly operating costs, already reflected in its NAV. You don\u2019t get a separate bill."), /*#__PURE__*/React.createElement("span", {
+    className: "eg"
+  }, "Roughly \u20B9", (f.er * 10).toFixed(2), " a year per \u20B91,000 invested (approximate illustration).")), /*#__PURE__*/React.createElement("div", {
+    className: "card fact"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "l"
+  }, "Exit load"), /*#__PURE__*/React.createElement("div", {
+    className: "v"
+  }, f.exitLoad), /*#__PURE__*/React.createElement("p", null, "A charge when you sell early. ", f.exitMeaning)), /*#__PURE__*/React.createElement("div", {
+    className: "card fact"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "l"
+  }, "Minimum investment"), /*#__PURE__*/React.createElement("div", {
+    className: "v num"
+  }, inr(f.min)), /*#__PURE__*/React.createElement("p", null, "The smallest one-time amount this fund accepts.")), /*#__PURE__*/React.createElement("div", {
+    className: "card fact"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "l"
+  }, f.lockin ? 'Lock-in' : 'When you can sell'), /*#__PURE__*/React.createElement("div", {
+    className: "v"
+  }, f.lockin || 'Any working day'), /*#__PURE__*/React.createElement("p", null, f.lockin ? 'Units cannot be sold until the lock-in ends.' : 'Money usually reaches your bank in 1 to 3 working days (assumed).'))), /*#__PURE__*/React.createElement("p", {
+    className: "legal"
+  }, "Mutual fund investments are subject to market risks. Read all scheme-related documents carefully. ", PAST, " This prototype uses fictional sample data and is not investment advice.")));
+}
+
+/* ---------- 3. Compare ---------- */
+function Compare({
+  app,
+  a,
+  b
+}) {
+  const A = byId(a),
+    B = byId(b);
+  const [per, setPer] = useState('5Y');
+  const [onlyDiff, setOnlyDiff] = useState(false);
+  const m = PERIODS.find(p => p[0] === per)[1];
+  const norm = f => {
+    const s = lastN(navSeries(f), m);
+    return s.map(v => v / s[0] * 10000);
+  };
+  const pick = (key, val) => app.setParams({
+    [key]: val
+  });
+  const lower = (x, y, t) => x < y ? t : '';
+  const rows = [['Category', catLabel(A), catLabel(B)], ['Risk level', [RISK[A.risk - 1], lower(A.risk, B.risk, 'Lower risk')], [RISK[B.risk - 1], lower(B.risk, A.risk, 'Lower risk')]], ['1Y return (past)', A.r1.toFixed(1) + '%', B.r1.toFixed(1) + '%'], ['3Y return (past, p.a.)', A.r3.toFixed(1) + '%', B.r3.toFixed(1) + '%'], ['5Y return (past, p.a.)', A.r5.toFixed(1) + '%', B.r5.toFixed(1) + '%'], ['Expense ratio', [A.er.toFixed(2) + '%', lower(A.er, B.er, 'Lower cost')], [B.er.toFixed(2) + '%', lower(B.er, A.er, 'Lower cost')]], ['Exit load', A.exitShort, B.exitShort], ['Lock-in', A.lockin || 'None', B.lockin || 'None'], ['Minimum investment', [inr(A.min), lower(A.min, B.min, 'Lower minimum')], [inr(B.min), lower(B.min, A.min, 'Lower minimum')]]];
+  const val = v => Array.isArray(v) ? v[0] : v;
+  const shown = rows.filter(r => !onlyDiff || val(r[1]) !== val(r[2]));
+  const cell = v => Array.isArray(v) ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
+    className: "num"
+  }, v[0]), v[1] && /*#__PURE__*/React.createElement("span", {
+    className: "hint"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "tag teal"
+  }, v[1]))) : v;
+  const short = f => f.name.split(' ')[0];
+  return /*#__PURE__*/React.createElement(Screen, {
+    layout: "single",
+    extra: "cmpScreen",
+    actions: /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
+      className: "btn secondary",
+      onClick: () => app.startInvest(A.id)
+    }, "Invest in ", short(A)), /*#__PURE__*/React.createElement("button", {
+      className: "btn secondary",
+      onClick: () => app.startInvest(B.id)
+    }, "Invest in ", short(B)))
+  }, /*#__PURE__*/React.createElement("h2", {
+    style: {
+      fontSize: 'clamp(22px,3vw,28px)'
+    }
+  }, "Compare two funds"), /*#__PURE__*/React.createElement("p", {
+    className: "muted",
+    style: {
+      margin: '6px 0 16px'
+    }
+  }, "Facts side by side. There is no \u201Cbest\u201D fund; pick what fits your goal and comfort with risk."), /*#__PURE__*/React.createElement("div", {
+    className: "cHead"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card cFund"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "eyebrow",
+    htmlFor: "fa"
+  }, "Fund 1"), /*#__PURE__*/React.createElement("select", {
+    id: "fa",
+    className: "sel",
+    "aria-label": "First fund",
+    value: a,
+    onChange: e => pick('a', e.target.value)
+  }, FUNDS.filter(f => f.id !== b).map(f => /*#__PURE__*/React.createElement("option", {
+    key: f.id,
+    value: f.id
+  }, f.name))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 10
+    }
+  }, /*#__PURE__*/React.createElement(RiskChip, {
+    level: A.risk
+  })), /*#__PURE__*/React.createElement("button", {
+    className: "link small",
+    onClick: () => app.go('detail', {
+      fundId: A.id
+    })
+  }, "View details")), /*#__PURE__*/React.createElement("div", {
+    className: "card cFund b"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "eyebrow",
+    htmlFor: "fb"
+  }, "Fund 2"), /*#__PURE__*/React.createElement("select", {
+    id: "fb",
+    className: "sel",
+    "aria-label": "Second fund",
+    value: b,
+    onChange: e => pick('b', e.target.value)
+  }, FUNDS.filter(f => f.id !== a).map(f => /*#__PURE__*/React.createElement("option", {
+    key: f.id,
+    value: f.id
+  }, f.name))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 10
+    }
+  }, /*#__PURE__*/React.createElement(RiskChip, {
+    level: B.risk
+  })), /*#__PURE__*/React.createElement("button", {
+    className: "link small",
+    onClick: () => app.go('detail', {
+      fundId: B.id
+    })
+  }, "View details"))), /*#__PURE__*/React.createElement("div", {
+    className: "card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "chartHead"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h3", {
+    className: "secT",
+    style: {
+      margin: 0
+    }
+  }, "Growth of \u20B910,000 (past, sample)"), /*#__PURE__*/React.createElement("div", {
+    className: "tiny muted"
+  }, "Illustrative sample NAV history")), /*#__PURE__*/React.createElement(Seg, {
+    value: per,
+    onChange: setPer,
+    label: "Comparison period"
+  })), /*#__PURE__*/React.createElement(LineChart, {
+    series: [norm(A), norm(B)],
+    colors: ['#1f4fd6', '#0d8a7e'],
+    names: [short(A), short(B)],
+    fmt: v => '₹' + Math.round(v).toLocaleString('en-IN'),
+    height: 200
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "legend"
+  }, /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("i", {
+    style: {
+      background: '#1f4fd6'
+    }
+  }), A.name), /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("i", {
+    style: {
+      background: '#0d8a7e'
+    }
+  }), B.name)), /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 12
+    }
+  }, /*#__PURE__*/React.createElement(Note, {
+    kind: "amber",
+    icon: "alert"
+  }, PAST))), /*#__PURE__*/React.createElement("div", {
+    className: "card",
+    style: {
+      marginTop: 14
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "row",
+    style: {
+      alignItems: 'center',
+      flexWrap: 'wrap'
+    }
+  }, /*#__PURE__*/React.createElement("h3", {
+    className: "secT",
+    style: {
+      margin: 0
+    }
+  }, "Key facts"), /*#__PURE__*/React.createElement("label", {
+    className: "toggle"
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "checkbox",
+    checked: onlyDiff,
+    onChange: e => setOnlyDiff(e.target.checked)
+  }), " Show only differences")), /*#__PURE__*/React.createElement("p", {
+    className: "tiny muted",
+    style: {
+      margin: '4px 0 6px'
+    }
+  }, "A dot marks rows where the funds differ. Cost, risk and minimum differences are labelled; returns are not ranked."), /*#__PURE__*/React.createElement("table", {
+    className: "ctable"
+  }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", {
+    scope: "col"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "sr"
+  }, "Fact")), /*#__PURE__*/React.createElement("th", {
+    scope: "col",
+    style: {
+      color: 'var(--blue)'
+    }
+  }, short(A)), /*#__PURE__*/React.createElement("th", {
+    scope: "col",
+    style: {
+      color: 'var(--teal)'
+    }
+  }, short(B)))), /*#__PURE__*/React.createElement("tbody", null, shown.map(r => /*#__PURE__*/React.createElement("tr", {
+    key: r[0],
+    className: val(r[1]) !== val(r[2]) ? 'diff' : ''
+  }, /*#__PURE__*/React.createElement("th", {
+    scope: "row"
+  }, r[0]), /*#__PURE__*/React.createElement("td", null, cell(r[1])), /*#__PURE__*/React.createElement("td", null, cell(r[2]))))))));
+}
+
+/* ---------- 4. Amount ---------- */
+const FundBar = ({
+  f
+}) => /*#__PURE__*/React.createElement("div", {
+  className: "fundBar"
+}, /*#__PURE__*/React.createElement("span", {
+  className: "ic",
+  "aria-hidden": "true"
+}, f.name[0]), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+  className: "tiny muted"
+}, catLabel(f), " \xB7 Direct \xB7 Growth"), /*#__PURE__*/React.createElement("b", {
+  style: {
+    fontSize: 16
+  }
+}, f.name)));
+function Amount({
+  app
+}) {
+  const f = byId(app.draft.fundId);
+  const v = validateAmount(app.draft.amount, f.min);
+  const pendingOrder = app.orders.find(o => o.fundId === f.id && o.payStatus === 'pending');
+  const quick = [f.min, 5000, 10000, 25000].filter((x, i, arr) => x >= f.min && arr.indexOf(x) === i);
+  return /*#__PURE__*/React.createElement(Screen, {
+    layout: "split",
+    side: /*#__PURE__*/React.createElement("div", {
+      className: "card deskOnly"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "eyebrow"
+    }, "Order summary"), /*#__PURE__*/React.createElement("div", {
+      className: "sumAmt num"
+    }, v.ok ? inr(v.n) : '₹ —'), /*#__PURE__*/React.createElement("div", {
+      className: "small muted"
+    }, "One-time investment"), /*#__PURE__*/React.createElement("div", {
+      style: {
+        marginTop: 10
+      }
+    }, /*#__PURE__*/React.createElement(KV, {
+      k: "Fund",
+      v: f.name
+    }), /*#__PURE__*/React.createElement(KV, {
+      k: "Minimum",
+      v: inr(f.min)
+    }), /*#__PURE__*/React.createElement(KV, {
+      k: "Exit load",
+      v: f.exitShort
+    }))),
+    actions: /*#__PURE__*/React.createElement("button", {
+      className: "btn primary",
+      disabled: !v.ok,
+      onClick: () => app.go('review')
+    }, "Continue to review")
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card"
+  }, /*#__PURE__*/React.createElement(FundBar, {
+    f: f
+  })), pendingOrder && /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 14
+    }
+  }, /*#__PURE__*/React.createElement(Note, {
+    kind: "amber",
+    icon: "clock"
+  }, /*#__PURE__*/React.createElement("b", null, "You already have a payment pending for this fund"), " (", inr(pendingOrder.amount), ", order ", pendingOrder.id, "). Check its status before paying again, to avoid paying twice.", /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("button", {
+    className: "link",
+    onClick: () => app.go('pending', {
+      orderId: pendingOrder.id
+    })
+  }, "Check pending payment")))), /*#__PURE__*/React.createElement("div", {
+    className: "card",
+    style: {
+      marginTop: 14
+    }
+  }, /*#__PURE__*/React.createElement("label", {
+    htmlFor: "amt",
+    className: "secT",
+    style: {
+      display: 'block',
+      margin: 0
+    }
+  }, "How much do you want to invest?"), /*#__PURE__*/React.createElement("div", {
+    className: 'amt ' + (v.msg ? 'err' : '')
+  }, /*#__PURE__*/React.createElement("span", null, "\u20B9"), /*#__PURE__*/React.createElement("input", {
+    id: "amt",
+    inputMode: "numeric",
+    autoComplete: "off",
+    placeholder: String(f.min),
+    value: app.draft.amount,
+    "aria-invalid": !!v.msg,
+    "aria-describedby": "amtHelp",
+    onChange: e => app.setDraft({
+      amount: e.target.value.replace(/,/g, '').slice(0, 12)
+    })
+  })), v.msg ? /*#__PURE__*/React.createElement("div", {
+    className: "errMsg",
+    role: "alert",
+    id: "amtHelp"
+  }, /*#__PURE__*/React.createElement(Icon, {
+    n: "alert",
+    ring: true,
+    s: 16
+  }), v.msg) : /*#__PURE__*/React.createElement("div", {
+    className: "small muted",
+    id: "amtHelp",
+    style: {
+      marginTop: 8
+    }
+  }, "Minimum ", inr(f.min), ". Whole rupees only."), /*#__PURE__*/React.createElement("div", {
+    className: "chips",
+    style: {
+      marginTop: 12
+    }
+  }, quick.map(x => /*#__PURE__*/React.createElement("button", {
+    key: x,
+    className: 'chip' + (String(x) === app.draft.amount ? ' on' : ''),
+    onClick: () => app.setDraft({
+      amount: String(x)
+    })
+  }, inr(x), x === f.min ? ' (min)' : ''))), v.ok && /*#__PURE__*/React.createElement("p", {
+    className: "small",
+    style: {
+      margin: '14px 0 0'
+    }
+  }, "That is about ", /*#__PURE__*/React.createElement("b", {
+    className: "num"
+  }, (v.n / f.nav).toFixed(3), " units"), " at today\u2019s sample NAV of ", inr(f.nav), ". Final units depend on the NAV that applies when the fund house receives your money.")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 14
+    }
+  }, /*#__PURE__*/React.createElement(Note, {
+    kind: "grey"
+  }, "Exit load: ", f.exitLoad, ". ", f.lockin ? 'Lock-in: ' + f.lockin + '.' : '', " This is a one-time investment; you can invest again later.")));
+}
+
+/* ---------- 5. Review ---------- */
+function Review({
+  app
+}) {
+  const f = byId(app.draft.fundId);
+  const amt = Number(app.draft.amount);
+  return /*#__PURE__*/React.createElement(Screen, {
+    layout: "split",
+    side: /*#__PURE__*/React.createElement("div", {
+      className: "card deskOnly"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "eyebrow"
+    }, "You pay"), /*#__PURE__*/React.createElement("div", {
+      className: "sumAmt num"
+    }, inr(amt)), /*#__PURE__*/React.createElement("div", {
+      className: "small muted"
+    }, "to ", f.name)),
+    actions: /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
+      className: "btn secondary",
+      onClick: app.back
+    }, "Edit amount"), /*#__PURE__*/React.createElement("button", {
+      className: "btn primary",
+      disabled: !app.draft.consent,
+      onClick: () => app.go('payment')
+    }, "Confirm and pay"))
+  }, /*#__PURE__*/React.createElement("h2", {
+    className: "bigLine",
+    style: {
+      fontWeight: 600
+    }
+  }, "You are investing ", /*#__PURE__*/React.createElement("b", {
+    className: "num"
+  }, inr(amt)), " in ", /*#__PURE__*/React.createElement("b", null, f.name)), /*#__PURE__*/React.createElement("div", {
+    className: "card",
+    style: {
+      marginTop: 16
+    }
+  }, /*#__PURE__*/React.createElement(KV, {
+    k: "Fund",
+    v: f.name
+  }), /*#__PURE__*/React.createElement(KV, {
+    k: "Plan",
+    v: "Direct \xB7 Growth"
+  }), /*#__PURE__*/React.createElement(KV, {
+    k: "Order type",
+    v: "One-time (lump sum)"
+  }), /*#__PURE__*/React.createElement(KV, {
+    k: "Amount",
+    v: /*#__PURE__*/React.createElement("span", {
+      className: "num",
+      style: {
+        fontSize: 18
+      }
+    }, inr(amt), " ", /*#__PURE__*/React.createElement("button", {
+      className: "link",
+      style: {
+        marginLeft: 6
+      },
+      onClick: app.back
+    }, "Edit"))
+  }), /*#__PURE__*/React.createElement(KV, {
+    k: "Risk level",
+    v: RISK[f.risk - 1] + ' (' + f.risk + '/6)'
+  }), /*#__PURE__*/React.createElement(KV, {
+    k: "Exit load",
+    v: f.exitLoad
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "stack",
+    style: {
+      marginTop: 14
+    }
+  }, /*#__PURE__*/React.createElement(Note, {
+    kind: "blue",
+    icon: "clock"
+  }, "The NAV you get, and when units appear, depend on when the fund house receives your money and on its processing rules, including cut-off times. ", /*#__PURE__*/React.createElement("b", null, "Estimate: about 1 to 2 working days"), " (prototype assumption, to be verified)."), /*#__PURE__*/React.createElement("label", {
+    className: 'consent' + (app.draft.consent ? ' on' : '')
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "checkbox",
+    checked: app.draft.consent,
+    onChange: e => app.setDraft({
+      consent: e.target.checked
+    })
+  }), /*#__PURE__*/React.createElement("span", null, "I have seen this fund\u2019s risk level (", RISK[f.risk - 1], ") and understand that returns are not guaranteed.")), !app.draft.consent && /*#__PURE__*/React.createElement("p", {
+    className: "tiny muted",
+    style: {
+      margin: 0
+    }
+  }, "Tick the box above to continue.")));
+}
+
+/* ---------- 6. Payment (simulated) ---------- */
+const OUTCOMES = [['success', 'Payment succeeds'], ['allot_delay', 'Succeeds, but allotment is delayed'], ['fail', 'Payment fails'], ['pending', 'Payment stays pending']];
+function Payment({
+  app,
+  orderId
+}) {
+  const d = app.draft;
+  const order = orderId && app.orders.find(o => o.id === orderId);
+  const f = byId(order ? order.fundId : d.fundId);
+  const amt = order ? order.amount : Number(d.amount);
+  const upiOk = /^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(d.upiId.trim());
+  const valid = d.method === 'upi_app' || d.method === 'upi_id' && upiOk || d.method === 'netbanking' && d.bank;
+  const M = [['upi_app', 'UPI app', 'Approve the payment in your UPI app.', 'phone'], ['upi_id', 'UPI ID', 'Get a payment request on your UPI ID.', 'at'], ['netbanking', 'Net banking', 'Log in to your bank’s website.', 'bank']];
+  return /*#__PURE__*/React.createElement(Screen, {
+    layout: "split",
+    side: /*#__PURE__*/React.createElement("div", {
+      className: "card deskOnly"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "eyebrow"
+    }, "Amount to pay"), /*#__PURE__*/React.createElement("div", {
+      className: "sumAmt num"
+    }, inr(amt)), /*#__PURE__*/React.createElement("div", {
+      className: "small muted"
+    }, f.name), order && /*#__PURE__*/React.createElement("div", {
+      style: {
+        marginTop: 8
+      }
+    }, /*#__PURE__*/React.createElement(KV, {
+      k: "Order ID",
+      v: order.id
+    }))),
+    actions: /*#__PURE__*/React.createElement("button", {
+      className: "btn primary",
+      disabled: !valid,
+      onClick: () => app.pay(orderId)
+    }, "Pay ", inr(amt), " (simulated)")
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "row",
+    style: {
+      alignItems: 'center'
+    }
+  }, /*#__PURE__*/React.createElement("h2", {
+    style: {
+      fontSize: 'clamp(22px,3vw,28px)'
+    }
+  }, "Choose how to pay"), /*#__PURE__*/React.createElement("span", {
+    className: "sim"
+  }, "Simulated \xB7 no real money")), /*#__PURE__*/React.createElement("div", {
+    className: "card mobOnly",
+    style: {
+      marginTop: 14
+    }
+  }, /*#__PURE__*/React.createElement(KV, {
+    k: "Fund",
+    v: f.name
+  }), /*#__PURE__*/React.createElement(KV, {
+    k: "Amount",
+    v: /*#__PURE__*/React.createElement("span", {
+      className: "num"
+    }, inr(amt))
+  }), order && /*#__PURE__*/React.createElement(KV, {
+    k: "Order ID",
+    v: order.id
+  })), order && /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 14
+    }
+  }, /*#__PURE__*/React.createElement(Note, {
+    kind: "blue"
+  }, "Paying again for the same order ", order.id, ". No new order is created.")), /*#__PURE__*/React.createElement("div", {
+    className: "stack",
+    role: "radiogroup",
+    "aria-label": "Payment method",
+    style: {
+      marginTop: 16
+    }
+  }, M.map(([id, t, s, ic]) => /*#__PURE__*/React.createElement("label", {
+    key: id,
+    className: 'opt' + (d.method === id ? ' on' : '')
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "radio",
+    name: "pm",
+    checked: d.method === id,
+    onChange: () => app.setDraft({
+      method: id
+    })
+  }), /*#__PURE__*/React.createElement("span", {
+    className: "pic"
+  }, /*#__PURE__*/React.createElement(Icon, {
+    n: ic,
+    s: 20
+  })), /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1
+    }
+  }, /*#__PURE__*/React.createElement("b", null, t), /*#__PURE__*/React.createElement("div", {
+    className: "small muted"
+  }, s), d.method === id && id === 'upi_id' && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("input", {
+    className: "field",
+    "aria-label": "UPI ID",
+    placeholder: "yourname@bank (made-up)",
+    value: d.upiId,
+    onChange: e => app.setDraft({
+      upiId: e.target.value
+    })
+  }), d.upiId && !upiOk && /*#__PURE__*/React.createElement("div", {
+    className: "errMsg"
+  }, "Enter a UPI ID like name@bank.")), d.method === id && id === 'netbanking' && /*#__PURE__*/React.createElement("select", {
+    className: "field",
+    "aria-label": "Bank",
+    value: d.bank,
+    onChange: e => app.setDraft({
+      bank: e.target.value
+    })
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "Select your bank"), /*#__PURE__*/React.createElement("option", null, "Sample Bank A"), /*#__PURE__*/React.createElement("option", null, "Sample Bank B"), /*#__PURE__*/React.createElement("option", null, "Sample Bank C")))))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 18
+    }
+  }, /*#__PURE__*/React.createElement(Demo, {
+    title: "What should the simulated bank do?"
+  }, OUTCOMES.map(([id, t]) => /*#__PURE__*/React.createElement("label", {
+    key: id
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "radio",
+    name: "oc",
+    checked: d.outcome === id,
+    onChange: () => app.setDraft({
+      outcome: id
+    })
+  }), t)))));
+}
+
+/* ---------- Status timeline ---------- */
+function timelineFor(o) {
+  const est = 'Estimate: 1 to 2 working days (assumption)';
+  if (o.payStatus === 'pending') return [['waiting', 'Payment pending', 'Waiting for your bank. Please don’t pay again.'], ['upcoming', 'Order processing', 'Starts after payment is received'], ['upcoming', 'Units allotted', 'After the fund house processes the order']];
+  if (o.payStatus === 'failed') return [['failed', 'Payment failed', 'Order on hold. Check your bank, then retry the same order.'], ['upcoming', 'Order processing', 'Starts after payment is received'], ['upcoming', 'Units allotted', 'After the fund house processes the order']];
+  if (o.payStatus === 'processing') return [['current', 'Payment in progress', 'Waiting for bank confirmation'], ['upcoming', 'Order processing', ''], ['upcoming', 'Units allotted', '']];
+  const paid = ['done', 'Payment received', o.paidAt ? fmtTime(o.paidAt) + ', ' + fmtDate(o.paidAt) : ''];
+  if (o.allot === 'done') return [paid, ['done', 'Order processing', 'Processed by ' + byId(o.fundId).amc], ['done', 'Units allotted', `${o.units.toFixed(3)} units at NAV ${inr(o.navUsed)} (sample)`]];
+  if (o.allot === 'delayed') return [paid, ['waiting', 'Order processing', 'Taking longer than the estimated 1 to 2 working days (assumption)'], ['upcoming', 'Units allotted', 'Not yet']];
+  return [paid, ['current', 'Order processing', 'With ' + byId(o.fundId).amc], ['upcoming', 'Units allotted', est]];
+}
+const STATE_WORD = {
+  done: 'Done',
+  current: 'In progress',
+  waiting: 'Waiting',
+  failed: 'Failed',
+  upcoming: 'Up next'
+};
+const STATE_TAG = {
+  done: 'teal',
+  current: 'blue',
+  waiting: 'amber',
+  failed: 'red',
+  upcoming: ''
+};
+function Timeline({
+  o,
+  horizontal = true
+}) {
+  return /*#__PURE__*/React.createElement("ol", {
+    className: 'tl' + (horizontal ? ' h' : ''),
+    "aria-label": "Investment status"
+  }, timelineFor(o).map(([st, label, sub]) => /*#__PURE__*/React.createElement("li", {
+    key: label,
+    className: 'tl-step ' + st
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "tl-dot"
+  }, st === 'done' ? /*#__PURE__*/React.createElement(Icon, {
+    n: "check",
+    s: 16,
+    c: "#fff",
+    w: 3
+  }) : st === 'failed' ? /*#__PURE__*/React.createElement(Icon, {
+    n: "x",
+    s: 15,
+    c: "var(--red)",
+    w: 3
+  }) : st === 'waiting' ? /*#__PURE__*/React.createElement(Icon, {
+    n: "clock",
+    s: 16,
+    c: "var(--amber)",
+    w: 2.5
+  }) : st === 'current' ? /*#__PURE__*/React.createElement("i", null) : null), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", {
+    className: 'tag ' + STATE_TAG[st]
+  }, STATE_WORD[st]), /*#__PURE__*/React.createElement("h4", null, label), sub && /*#__PURE__*/React.createElement("p", null, sub)))));
+}
+
+/* ---------- 7. Processing ---------- */
+function Processing({
+  app,
+  orderId,
+  outcome
+}) {
+  const o = app.orders.find(x => x.id === orderId);
+  useEffect(() => {
+    const t = setTimeout(() => app.resolve(orderId, outcome), 2600);
+    return () => clearTimeout(t);
+  }, []);
+  return /*#__PURE__*/React.createElement(Screen, {
+    layout: "single"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "state",
+    "aria-live": "polite"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "spin",
+    role: "progressbar",
+    "aria-label": "Waiting for bank"
+  }), /*#__PURE__*/React.createElement("h2", null, "Waiting for your bank"), /*#__PURE__*/React.createElement("p", {
+    className: "muted",
+    style: {
+      margin: 0
+    }
+  }, "We have sent a request for ", /*#__PURE__*/React.createElement("b", {
+    className: "num",
+    style: {
+      color: 'var(--ink)'
+    }
+  }, inr(o.amount)), ". Your bank has not confirmed it yet."))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 14
+    }
+  }, /*#__PURE__*/React.createElement(Note, {
+    kind: "grey"
+  }, "Please don\u2019t close this screen or pay again. Order ", o.id, ".")));
+}
+
+/* ---------- 8. Payment received ---------- */
+function Success({
+  app,
+  orderId
+}) {
+  const o = app.orders.find(x => x.id === orderId);
+  const f = byId(o.fundId);
+  return /*#__PURE__*/React.createElement(Screen, {
+    layout: "single",
+    actions: /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
+      className: "btn secondary",
+      onClick: () => app.home()
+    }, "Explore funds"), /*#__PURE__*/React.createElement("button", {
+      className: "btn primary",
+      onClick: () => app.go('track', {
+        orderId
+      })
+    }, "Track investment"))
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "state"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "ico",
+    style: {
+      background: 'var(--teal-s)'
+    }
+  }, /*#__PURE__*/React.createElement(Icon, {
+    n: "check",
+    s: 38,
+    c: "var(--teal)",
+    w: 2.5
+  })), /*#__PURE__*/React.createElement("h2", null, "Payment received"), /*#__PURE__*/React.createElement("p", {
+    className: "muted",
+    style: {
+      margin: 0
+    }
+  }, /*#__PURE__*/React.createElement("b", {
+    className: "num",
+    style: {
+      color: 'var(--ink)',
+      fontSize: 18
+    }
+  }, inr(o.amount)), " for ", f.name))), /*#__PURE__*/React.createElement("div", {
+    className: "stack",
+    style: {
+      marginTop: 14
+    }
+  }, /*#__PURE__*/React.createElement(Note, {
+    kind: "amber",
+    icon: "clock"
+  }, /*#__PURE__*/React.createElement("b", null, "Your units are not allotted yet."), " The NAV you get and when units appear depend on when the fund house receives your money and its processing rules. Estimate: about 1 to 2 working days (prototype assumption, to be verified)."), /*#__PURE__*/React.createElement("div", {
+    className: "card"
+  }, /*#__PURE__*/React.createElement("h3", {
+    className: "secT"
+  }, "What happens next"), /*#__PURE__*/React.createElement(Timeline, {
+    o: o
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "card"
+  }, /*#__PURE__*/React.createElement(KV, {
+    k: "Order ID",
+    v: o.id
+  }), /*#__PURE__*/React.createElement(KV, {
+    k: "Paid at",
+    v: fmtTime(o.paidAt) + ', ' + fmtDate(o.paidAt)
+  }), /*#__PURE__*/React.createElement(KV, {
+    k: "Status",
+    v: /*#__PURE__*/React.createElement("span", {
+      className: "tag amber"
+    }, "Units pending")
+  }))));
+}
+
+/* ---------- Failure: payment failed ---------- */
+function Failed({
+  app,
+  orderId
+}) {
+  const o = app.orders.find(x => x.id === orderId);
+  const f = byId(o.fundId);
+  const [next, setNext] = useState('success');
+  return /*#__PURE__*/React.createElement(Screen, {
+    layout: "single",
+    actions: /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
+      className: "btn secondary",
+      onClick: () => app.go('payment', {
+        orderId
+      })
+    }, "Change method"), /*#__PURE__*/React.createElement("button", {
+      className: "btn primary",
+      onClick: () => app.retry(orderId, next)
+    }, "Retry payment"))
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "state"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "ico",
+    style: {
+      background: 'var(--red-s)'
+    }
+  }, /*#__PURE__*/React.createElement(Icon, {
+    n: "x",
+    s: 34,
+    c: "var(--red)",
+    w: 2.5
+  })), /*#__PURE__*/React.createElement("h2", null, "Payment failed"), /*#__PURE__*/React.createElement("p", {
+    className: "muted",
+    style: {
+      margin: 0
+    }
+  }, "Your bank declined the payment of ", /*#__PURE__*/React.createElement("b", {
+    className: "num",
+    style: {
+      color: 'var(--ink)'
+    }
+  }, inr(o.amount)), ". Your order is on hold, not placed."))), /*#__PURE__*/React.createElement("div", {
+    className: "stack",
+    style: {
+      marginTop: 14
+    }
+  }, /*#__PURE__*/React.createElement(Note, {
+    kind: "grey",
+    icon: "alert"
+  }, /*#__PURE__*/React.createElement("b", null, "Check your bank or UPI app before retrying."), " If the payment shows as successful there, don\u2019t retry; contact support with order ", o.id, ". If money was debited, whether and when it is reversed depends on your payment provider and bank."), /*#__PURE__*/React.createElement("div", {
+    className: "card"
+  }, /*#__PURE__*/React.createElement(KV, {
+    k: "Fund",
+    v: f.name
+  }), /*#__PURE__*/React.createElement(KV, {
+    k: "Order ID",
+    v: o.id
+  }), /*#__PURE__*/React.createElement(KV, {
+    k: "Attempts",
+    v: o.attempts
+  })), /*#__PURE__*/React.createElement("p", {
+    className: "small muted",
+    style: {
+      margin: 0
+    }
+  }, "Retrying uses the same order, so you cannot create a duplicate order. ", /*#__PURE__*/React.createElement("button", {
+    className: "link",
+    onClick: () => app.go('detail', {
+      fundId: f.id
+    })
+  }, "Back to fund")), /*#__PURE__*/React.createElement(Demo, {
+    title: "Result of the next attempt"
+  }, /*#__PURE__*/React.createElement("label", null, /*#__PURE__*/React.createElement("input", {
+    type: "radio",
+    name: "nx",
+    checked: next === 'success',
+    onChange: () => setNext('success')
+  }), "Succeeds"), /*#__PURE__*/React.createElement("label", null, /*#__PURE__*/React.createElement("input", {
+    type: "radio",
+    name: "nx",
+    checked: next === 'fail',
+    onChange: () => setNext('fail')
+  }), "Fails again"))));
+}
+
+/* ---------- Failure: payment pending ---------- */
+function Pending({
+  app,
+  orderId
+}) {
+  const o = app.orders.find(x => x.id === orderId);
+  const f = byId(o.fundId);
+  const [next, setNext] = useState('confirmed');
+  const [busy, setBusy] = useState(false);
+  const [checked, setChecked] = useState(null);
+  const check = () => {
+    setBusy(true);
+    setTimeout(() => {
+      setBusy(false);
+      if (next === 'waiting') {
+        setChecked(Date.now());
+        app.toast('Still waiting for your bank. Please don’t pay again.');
+      } else app.settlePending(orderId, next === 'confirmed');
+    }, 1200);
+  };
+  return /*#__PURE__*/React.createElement(Screen, {
+    layout: "single",
+    actions: /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
+      className: "btn secondary",
+      onClick: () => app.go('orders')
+    }, "View all investments"), /*#__PURE__*/React.createElement("button", {
+      className: "btn primary",
+      disabled: busy,
+      onClick: check
+    }, busy ? 'Checking…' : 'Check status'))
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "state"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "ico",
+    style: {
+      background: 'var(--amber-s)'
+    }
+  }, /*#__PURE__*/React.createElement(Icon, {
+    n: "clock",
+    ring: true,
+    s: 36,
+    c: "var(--amber)",
+    w: 2
+  })), /*#__PURE__*/React.createElement("h2", null, "Payment pending"), /*#__PURE__*/React.createElement("p", {
+    className: "muted",
+    style: {
+      margin: 0
+    }
+  }, "We are waiting for your bank to confirm ", /*#__PURE__*/React.createElement("b", {
+    className: "num",
+    style: {
+      color: 'var(--ink)'
+    }
+  }, inr(o.amount)), " for ", f.name, "."))), /*#__PURE__*/React.createElement("div", {
+    className: "stack",
+    style: {
+      marginTop: 14
+    }
+  }, /*#__PURE__*/React.createElement(Note, {
+    kind: "amber",
+    icon: "alert"
+  }, /*#__PURE__*/React.createElement("b", null, "Please don\u2019t pay again."), " If you do, you may be charged twice. The final status comes from your bank or payment provider."), /*#__PURE__*/React.createElement("div", {
+    className: "card"
+  }, /*#__PURE__*/React.createElement(KV, {
+    k: "Order ID",
+    v: o.id
+  }), /*#__PURE__*/React.createElement(KV, {
+    k: "Started at",
+    v: fmtTime(o.createdAt)
+  }), /*#__PURE__*/React.createElement(KV, {
+    k: "Last checked",
+    v: checked ? fmtTime(checked) : 'Not yet'
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "card small"
+  }, /*#__PURE__*/React.createElement("h3", {
+    className: "secT"
+  }, "What happens next"), /*#__PURE__*/React.createElement("ol", {
+    style: {
+      margin: 0,
+      paddingLeft: 18
+    }
+  }, /*#__PURE__*/React.createElement("li", null, "Timing depends on your bank or payment provider."), /*#__PURE__*/React.createElement("li", null, "This screen and My investments update when the bank replies."), /*#__PURE__*/React.createElement("li", null, "If the bank declines, check your bank or UPI app, then retry the same order."))), /*#__PURE__*/React.createElement(Demo, {
+    title: "When you tap Check status, the bank says"
+  }, [['confirmed', 'Confirmed'], ['declined', 'Declined'], ['waiting', 'Still waiting']].map(([id, t]) => /*#__PURE__*/React.createElement("label", {
+    key: id
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "radio",
+    name: "pd",
+    checked: next === id,
+    onChange: () => setNext(id)
+  }), t)))));
+}
+
+/* ---------- 9. Track ---------- */
+const StatusTag = ({
+  o
+}) => o.payStatus === 'pending' ? /*#__PURE__*/React.createElement("span", {
+  className: "tag amber"
+}, "Payment pending") : o.payStatus === 'failed' ? /*#__PURE__*/React.createElement("span", {
+  className: "tag red"
+}, "Payment failed") : o.payStatus === 'processing' ? /*#__PURE__*/React.createElement("span", {
+  className: "tag"
+}, "Processing") : o.allot === 'done' ? /*#__PURE__*/React.createElement("span", {
+  className: "tag teal"
+}, "Units allotted") : /*#__PURE__*/React.createElement("span", {
+  className: "tag amber"
+}, "Units pending");
+const TrackHead = ({
+  o,
+  f
+}) => /*#__PURE__*/React.createElement("div", {
+  className: "card"
+}, /*#__PURE__*/React.createElement("div", {
+  className: "row",
+  style: {
+    alignItems: 'center'
+  }
+}, /*#__PURE__*/React.createElement("span", {
+  className: "tiny muted"
+}, "Order ", o.id, " \xB7 ", fmtDate(o.createdAt)), /*#__PURE__*/React.createElement(StatusTag, {
+  o: o
+})), /*#__PURE__*/React.createElement("h2", {
+  style: {
+    fontSize: 20,
+    margin: '6px 0 2px'
+  }
+}, f.name), /*#__PURE__*/React.createElement("div", {
+  className: "sumAmt num",
+  style: {
+    fontSize: 24
+  }
+}, inr(o.amount)));
+function Track({
+  app,
+  orderId
+}) {
+  const o = app.orders.find(x => x.id === orderId);
+  const f = byId(o.fundId);
+  const [checks, setChecks] = useState(0);
+  if (o.payStatus === 'pending' || o.payStatus === 'failed') {
+    const pend = o.payStatus === 'pending';
+    return /*#__PURE__*/React.createElement(Screen, {
+      layout: "single",
+      actions: /*#__PURE__*/React.createElement("button", {
+        className: "btn primary",
+        onClick: () => app.go(pend ? 'pending' : 'failed', {
+          orderId
+        })
+      }, pend ? 'Check payment status' : 'Go to retry')
+    }, /*#__PURE__*/React.createElement(TrackHead, {
+      o: o,
+      f: f
+    }), /*#__PURE__*/React.createElement("div", {
+      className: "card",
+      style: {
+        marginTop: 14
+      }
+    }, /*#__PURE__*/React.createElement(Timeline, {
+      o: o
+    })));
+  }
+  const done = o.allot === 'done';
+  const refresh = () => {
+    if (o.allot === 'processing') {
+      app.allot(orderId);
+      app.toast('Units allotted.');
+    } else if (o.allot === 'delayed') {
+      setChecks(c => c + 1);
+      app.toast('Still pending with the fund house. Nothing for you to do.');
+    }
+  };
+  return /*#__PURE__*/React.createElement(Screen, {
+    layout: "single",
+    actions: /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
+      className: "btn secondary",
+      onClick: () => app.home()
+    }, "Explore funds"), !done && /*#__PURE__*/React.createElement("button", {
+      className: "btn primary",
+      onClick: refresh
+    }, "Refresh status"))
+  }, /*#__PURE__*/React.createElement(TrackHead, {
+    o: o,
+    f: f
+  }), o.allot === 'delayed' && /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 14
+    }
+  }, /*#__PURE__*/React.createElement(Note, {
+    kind: "amber",
+    icon: "clock"
+  }, /*#__PURE__*/React.createElement("b", null, "Allotment pending."), " Your payment of ", inr(o.amount), " is received. The fund house has not confirmed your units yet. Timing depends on when it receives your money and its processing rules. Nothing for you to do; this page will update.", checks ? ` Checked ${checks}x.` : '')), !done && o.allot !== 'delayed' && /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 14
+    }
+  }, /*#__PURE__*/React.createElement(Note, {
+    kind: "blue",
+    icon: "info"
+  }, "Payment received does not mean units are allotted. Units appear once the fund house processes your order.")), /*#__PURE__*/React.createElement("div", {
+    className: "card",
+    style: {
+      marginTop: 14
+    }
+  }, /*#__PURE__*/React.createElement("h3", {
+    className: "secT"
+  }, "Status"), /*#__PURE__*/React.createElement(Timeline, {
+    o: o
+  })), done ? /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 14
+    }
+  }, /*#__PURE__*/React.createElement(Note, {
+    kind: "teal",
+    icon: "check"
+  }, "Your investment is complete. Units now show in My investments.")) : o.allot === 'delayed' && /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 14
+    }
+  }, /*#__PURE__*/React.createElement(Demo, null, /*#__PURE__*/React.createElement("button", {
+    className: "btn secondary",
+    style: {
+      width: '100%',
+      marginTop: 10
+    },
+    onClick: () => {
+      app.allot(orderId);
+      app.toast('Fund house confirmed. Units allotted.');
+    }
+  }, "Simulate fund house confirming units"))));
+}
+
+/* ---------- My investments ---------- */
+function Orders({
+  app
+}) {
+  return /*#__PURE__*/React.createElement(Screen, {
+    layout: "single"
+  }, /*#__PURE__*/React.createElement("h2", {
+    style: {
+      fontSize: 'clamp(22px,3vw,28px)',
+      marginBottom: 14
+    }
+  }, "My investments"), app.orders.length === 0 ? /*#__PURE__*/React.createElement("div", {
+    className: "card empty"
+  }, /*#__PURE__*/React.createElement("b", null, "No orders yet."), /*#__PURE__*/React.createElement("p", null, "Your one-time investments and their status will appear here."), /*#__PURE__*/React.createElement("button", {
+    className: "btn primary",
+    onClick: () => app.home()
+  }, "Explore funds")) : /*#__PURE__*/React.createElement("div", {
+    className: "stack"
+  }, app.orders.map(o => /*#__PURE__*/React.createElement("button", {
+    key: o.id,
+    className: "card orderCard",
+    onClick: () => app.go('track', {
+      orderId: o.id
+    })
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("b", null, byId(o.fundId).name), /*#__PURE__*/React.createElement("div", {
+    className: "tiny muted",
+    style: {
+      marginTop: 4
+    }
+  }, o.id, " \xB7 ", fmtDate(o.createdAt))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      textAlign: 'right'
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "num",
+    style: {
+      fontWeight: 700
+    }
+  }, inr(o.amount)), /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 4
+    }
+  }, /*#__PURE__*/React.createElement(StatusTag, {
+    o: o
+  })))))));
+}
+
+/* ---------- Reviewer guide (separate from the customer app) ---------- */
+function Guide({
+  onRestart,
+  onClose
+}) {
+  useEffect(() => {
+    const k = e => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, []);
+  return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    className: "scrim",
+    onClick: onClose
+  }), /*#__PURE__*/React.createElement("aside", {
+    className: "drawer",
+    role: "dialog",
+    "aria-modal": "true",
+    "aria-label": "Reviewer guide"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "drawerHead"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h2", null, "Reviewer guide"), /*#__PURE__*/React.createElement("p", null, "Testing instructions. Not part of the customer app.")), /*#__PURE__*/React.createElement("button", {
+    className: "iconBtn",
+    "aria-label": "Close guide",
+    onClick: onClose
+  }, /*#__PURE__*/React.createElement(Icon, {
+    n: "x"
+  }))), /*#__PURE__*/React.createElement("div", {
+    className: "drawerBody"
+  }, /*#__PURE__*/React.createElement("p", {
+    className: "small muted",
+    style: {
+      margin: 0
+    }
+  }, "A clickable prototype of the \u201CMutual Fund, Made Clear\u201D journey. All funds, numbers, charts, payments and order IDs are fictional. No real money moves. Outcomes are chosen with the striped ", /*#__PURE__*/React.createElement("b", null, "Reviewer control"), " boxes inside the app."), /*#__PURE__*/React.createElement("ol", null, /*#__PURE__*/React.createElement("li", null, /*#__PURE__*/React.createElement("b", null, "Invest successfully"), "Open any fund, Invest now, enter an amount, review, tick the box, pay with \u201CPayment succeeds\u201D, then Track investment and Refresh status."), /*#__PURE__*/React.createElement("li", null, /*#__PURE__*/React.createElement("b", null, "Amount below minimum"), "Open Sthir Short Duration Fund (minimum \u20B95,000) and type 2000."), /*#__PURE__*/React.createElement("li", null, /*#__PURE__*/React.createElement("b", null, "Payment failed"), "On the payment screen, choose \u201CPayment fails\u201D. Then Retry payment."), /*#__PURE__*/React.createElement("li", null, /*#__PURE__*/React.createElement("b", null, "Payment pending"), "Choose \u201CPayment stays pending\u201D. Note there is no \u201Cpay again\u201D button. Use Check status. Starting a new investment in the same fund shows a warning."), /*#__PURE__*/React.createElement("li", null, /*#__PURE__*/React.createElement("b", null, "Allotment pending"), "Choose \u201CSucceeds, but allotment is delayed\u201D, then Track investment."), /*#__PURE__*/React.createElement("li", null, /*#__PURE__*/React.createElement("b", null, "Compare and invest"), "Tick Compare on two funds in the list, tap Compare, then Invest in one."), /*#__PURE__*/React.createElement("li", null, /*#__PURE__*/React.createElement("b", null, "Go back and edit"), "On Review, tap Edit amount, change it, continue.")), /*#__PURE__*/React.createElement("button", {
+    className: "btn secondary",
+    style: {
+      width: '100%'
+    },
+    onClick: onRestart
+  }, "Restart prototype"))));
+}
+
+/* ---------- App shell ---------- */
+const TITLES = {
+  discover: 'Mutual funds',
+  detail: 'Fund details',
+  compare: 'Compare funds',
+  amount: 'Investment amount',
+  review: 'Review order',
+  payment: 'Payment',
+  processing: 'Processing',
+  success: 'Payment received',
+  failed: 'Payment failed',
+  pending: 'Payment pending',
+  track: 'Track investment',
+  orders: 'My investments'
+};
+const FRESH = {
+  fundId: null,
+  amount: '',
+  consent: false,
+  method: 'upi_app',
+  upiId: '',
+  bank: '',
+  outcome: 'success'
+};
+function App() {
+  const [stack, setStack] = useState([{
+    name: 'discover'
+  }]);
+  const [disc, setDisc] = useState({
+    q: '',
+    cat: 'All'
+  });
+  const [cmp, setCmp] = useState([]);
+  const [draft, setDraftS] = useState(FRESH);
+  const [orders, setOrders] = useState([]);
+  const [toastMsg, setToastMsg] = useState(null);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const tRef = useRef();
+  const cur = stack[stack.length - 1];
+  const upd = (id, p) => setOrders(os => os.map(o => o.id === id ? {
+    ...o,
+    ...p
+  } : o));
+  const app = {
+    disc,
+    setDisc,
+    cmp,
+    setCmp,
+    draft,
+    orders,
+    setDraft: p => setDraftS(d => ({
+      ...d,
+      ...p
+    })),
+    go: (name, params = {}) => setStack(s => [...s, {
+      name,
+      ...params
+    }]),
+    back: () => setStack(s => s.length > 1 ? s.slice(0, -1) : s),
+    home: () => setStack([{
+      name: 'discover'
+    }]),
+    land: (name, params) => setStack([{
+      name: 'discover'
+    }, {
+      name,
+      ...params
+    }]),
+    setParams: p => setStack(s => {
+      const c = [...s];
+      c[c.length - 1] = {
+        ...c[c.length - 1],
+        ...p
+      };
+      return c;
+    }),
+    toast: m => {
+      clearTimeout(tRef.current);
+      setToastMsg(m);
+      tRef.current = setTimeout(() => setToastMsg(null), 2800);
+    },
+    toggleCmp: id => {
+      if (cmp.includes(id)) setCmp(cmp.filter(x => x !== id));else if (cmp.length >= 2) app.toast('You can compare 2 funds at a time. Untick one first.');else setCmp([...cmp, id]);
+    },
+    startInvest: fundId => {
+      setDraftS(d => ({
+        ...FRESH,
+        fundId,
+        amount: d.fundId === fundId ? d.amount : ''
+      }));
+      app.go('amount');
+    },
+    pay: orderId => {
+      let id = orderId;
+      if (!id) {
+        id = newId();
+        setOrders(os => [{
+          id,
+          fundId: draft.fundId,
+          amount: Number(draft.amount),
+          createdAt: Date.now(),
+          payStatus: 'processing',
+          allot: 'none',
+          attempts: 1
+        }, ...os]);
+      } else setOrders(os => os.map(o => o.id === id ? {
+        ...o,
+        payStatus: 'processing',
+        attempts: o.attempts + 1
+      } : o));
+      app.go('processing', {
+        orderId: id,
+        outcome: draft.outcome
+      });
+    },
+    retry: (orderId, outcome) => {
+      setOrders(os => os.map(o => o.id === orderId ? {
+        ...o,
+        payStatus: 'processing',
+        attempts: o.attempts + 1
+      } : o));
+      app.go('processing', {
+        orderId,
+        outcome
+      });
+    },
+    resolve: (orderId, outcome) => {
+      if (outcome === 'fail') {
+        upd(orderId, {
+          payStatus: 'failed'
+        });
+        app.land('failed', {
+          orderId
+        });
+      } else if (outcome === 'pending') {
+        upd(orderId, {
+          payStatus: 'pending'
+        });
+        app.land('pending', {
+          orderId
+        });
+      } else {
+        upd(orderId, {
+          payStatus: 'success',
+          paidAt: Date.now(),
+          allot: outcome === 'allot_delay' ? 'delayed' : 'processing'
+        });
+        app.land('success', {
+          orderId
+        });
+      }
+    },
+    settlePending: (orderId, ok) => {
+      if (ok) {
+        upd(orderId, {
+          payStatus: 'success',
+          paidAt: Date.now(),
+          allot: 'processing'
+        });
+        app.land('success', {
+          orderId
+        });
+      } else {
+        upd(orderId, {
+          payStatus: 'failed'
+        });
+        app.land('failed', {
+          orderId
+        });
+      }
+    },
+    allot: orderId => setOrders(os => os.map(o => {
+      if (o.id !== orderId) return o;
+      const f = byId(o.fundId);
+      return {
+        ...o,
+        allot: 'done',
+        units: o.amount / f.nav,
+        navUsed: f.nav
+      };
+    }))
+  };
+  const restart = () => {
+    setStack([{
+      name: 'discover'
+    }]);
+    setDisc({
+      q: '',
+      cat: 'All'
+    });
+    setCmp([]);
+    setDraftS(FRESH);
+    setOrders([]);
+    setGuideOpen(false);
+  };
+  const S = {
+    discover: Discover,
+    detail: Detail,
+    compare: Compare,
+    amount: Amount,
+    review: Review,
+    payment: Payment,
+    processing: Processing,
+    success: Success,
+    failed: Failed,
+    pending: Pending,
+    track: Track,
+    orders: Orders
+  }[cur.name];
+  const canBack = stack.length > 1 && cur.name !== 'processing';
+  useEffect(() => {
+    try {
+      window.scrollTo(0, 0);
+    } catch (e) {}
+  }, [stack.length, cur.name]);
+  const live = orders.filter(o => o.payStatus === 'pending' || o.payStatus === 'success' && o.allot !== 'done').length;
+  return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    className: "strip"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "stripIn"
+  }, /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("b", null, "Prototype"), " \xB7 sample data", /*#__PURE__*/React.createElement("span", {
+    className: "hideS"
+  }, " \xB7 no real money")), /*#__PURE__*/React.createElement("button", {
+    onClick: () => setGuideOpen(true),
+    "aria-haspopup": "dialog"
+  }, /*#__PURE__*/React.createElement(Icon, {
+    n: "guide",
+    s: 14
+  }), " Reviewer guide"))), /*#__PURE__*/React.createElement("header", {
+    className: "top"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "topIn"
+  }, canBack && /*#__PURE__*/React.createElement("button", {
+    className: "iconBtn",
+    "aria-label": "Back",
+    onClick: app.back
+  }, /*#__PURE__*/React.createElement(Icon, {
+    n: "back"
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "titles"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "brand"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "logo"
+  }, /*#__PURE__*/React.createElement("i", null)), "Mutual Fund, Made Clear"), /*#__PURE__*/React.createElement("h1", null, TITLES[cur.name])), cur.name !== 'orders' && cur.name !== 'processing' && /*#__PURE__*/React.createElement("button", {
+    className: "pill",
+    onClick: () => app.go('orders')
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "hideS"
+  }, "My investments"), /*#__PURE__*/React.createElement("span", {
+    className: "showS"
+  }, "Investments"), live > 0 && /*#__PURE__*/React.createElement("span", {
+    className: "badge"
+  }, live)))), /*#__PURE__*/React.createElement("main", {
+    "aria-label": "Mutual fund app prototype"
+  }, /*#__PURE__*/React.createElement(S, _extends({
+    key: stack.length + cur.name + (cur.a || '') + (cur.b || ''),
+    app: app
+  }, cur))), toastMsg && /*#__PURE__*/React.createElement("div", {
+    className: "toast",
+    role: "status"
+  }, toastMsg), guideOpen && /*#__PURE__*/React.createElement(Guide, {
+    onRestart: restart,
+    onClose: () => setGuideOpen(false)
+  }));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(/*#__PURE__*/React.createElement(App, null));
+}
+</script>
+</body>
+</html>
